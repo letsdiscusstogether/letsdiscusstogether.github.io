@@ -38,4 +38,4 @@ Disallow: /discussion-room.html
 # Sitemap (Optional but recommended)
 # If you create a sitemap.xml later, point to it here.
 # ------------------------------------------------------------
-# Sitemap: https://letsdiscusstogether.github.io/letsdiscusstogether/sitemap.xml
+# Sitemap: https://letsdiscusstogether.github.io/sitemap.xml
