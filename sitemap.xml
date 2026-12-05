@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- Landing Page -->
+  <url>
+    <loc>https://letsdiscusstogether.github.io/index.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <!-- Public Paper Library -->
+  <url>
+    <loc>https://letsdiscusstogether.github.io/papers.html</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Question Detail Page (Template, Google will crawl individual questions from links) -->
+  <url>
+    <loc>https://letsdiscusstogether.github.io/question-detail.html</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Public Profiles (Template, Google will crawl individual profiles from links) -->
+  <url>
+    <loc>https://letsdiscusstogether.github.io/profile.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+</urlset>
