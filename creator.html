@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<title>About the Creator — Lets Discuss Together</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0b1220;
+    --bg-2: #121a2b;
+    --card: #172236;
+    --primary: #3b82f6;
+    --primary-2: #2563eb;
+    --text: #e6edf7;
+    --muted: #93a4bd;
+    --border: #22304a;
+    --gold: #f59e0b;
+    --purple: #8b5cf6;
+  }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 40px;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* TOP BAR */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,18,32,.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .back-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    color: var(--text); font-size: 18px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .topbar h1 { font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+
+  /* WRAP */
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 14px 40px; }
+
+  /* PROFILE HEADER */
+  .profile-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .avatar {
+    width: 110px; height: 110px; margin: 0 auto 16px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), var(--primary));
+    display: grid; place-items: center;
+    font-size: 44px; font-weight: 800; color: #fff;
+    box-shadow: 0 12px 32px rgba(139,92,246,.3);
+    border: 4px solid var(--bg);
+    position: relative;
+  }
+  .avatar::after {
+    content: "✓";
+    position: absolute; bottom: 2px; right: 2px;
+    width: 26px; height: 26px;
+    background: var(--primary); color: #fff;
+    border-radius: 50%; border: 3px solid var(--bg);
+    display: grid; place-items: center; font-size: 12px;
+  }
+  .name { font-size: 24px; font-weight: 800; letter-spacing: -.5px; }
+  .title { font-size: 14px; color: var(--primary); font-weight: 700; margin-top: 4px; letter-spacing: .5px; text-transform: uppercase; }
+  .dob { font-size: 13px; color: var(--muted); margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 15px; font-weight: 800; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+    color: var(--text);
+  }
+  .card h2::before {
+    content: ""; width: 4px; height: 16px;
+    background: var(--primary); border-radius: 4px;
+  }
+  .card p {
+    font-size: 14.5px; color: var(--muted); line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .card p:last-child { margin-bottom: 0; }
+
+  /* HIGHLIGHTED PROJECT */
+  .project-link {
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(59,130,246,.08);
+    border: 1px solid rgba(59,130,246,.25);
+    padding: 16px;
+    border-radius: 12px;
+    transition: background .15s;
+    margin-top: 12px;
+  }
+  .project-link:hover {
+    background: rgba(59,130,246,.15);
+  }
+  .project-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--bg-2); color: var(--primary);
+    display: grid; place-items: center; font-size: 20px;
+    flex-shrink: 0;
+  }
+  .project-info { flex: 1; min-width: 0; }
+  .project-info h3 { font-size: 15px; font-weight: 700; color: var(--text); }
+  .project-info p { font-size: 13px; color: var(--muted); margin: 2px 0 0 0; }
+  .project-arrow { color: var(--primary); font-size: 18px; font-weight: 700; }
+
+  /* SKILLS / TAGS */
+  .tags {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 10px;
+  }
+  .tag {
+    padding: 6px 12px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; color: var(--muted);
+  }
+
+  /* CONTACT / SOCIALS */
+  .social-list {
+    display: flex; flex-direction: column; gap: 8px;
+    margin-top: 10px;
+  }
+  .social-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    transition: border-color .15s;
+  }
+  .social-item:hover { border-color: var(--primary); }
+  .social-item .ic {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--border);
+    display: grid; place-items: center; font-size: 16px;
+  }
+  .social-item .txt { flex: 1; min-width: 0; }
+  .social-item .txt h4 { font-size: 14px; font-weight: 700; color: var(--text); }
+  .social-item .txt span { font-size: 12.5px; color: var(--muted); }
+
+  /* FOOTER */
+  footer {
+    margin-top: 40px; padding: 24px 14px;
+    border-top: 1px solid var(--border);
+    text-align: center; color: var(--muted); font-size: 13px;
+  }
+  footer .links { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+  footer .links a:hover { color: var(--text); }
+  footer .credit { font-size: 12px; opacity: .8; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <button class="back-btn" onclick="history.length > 1 ? history.back() : location.href='feed.html'">←</button>
+  <h1>About the Creator</h1>
+</header>
+
+<!-- MAIN CONTENT -->
+<main class="wrap">
+
+  <!-- PROFILE HEADER -->
+  <section class="profile-header">
+    <!-- You can replace this emoji with an <img src="your-photo.jpg"> if you want a photo -->
+    <div class="avatar">AE</div>
+    <div class="name">Akatunanura Evra</div>
+    <div class="title">Founder & Developer</div>
+    <div class="dob">
+      <span>🎂</span> Born 21st October 2007
+    </div>
+  </section>
+
+  <!-- BIO / ABOUT ME -->
+  <section class="card">
+    <h2>About Me</h2>
+    <p>
+      Hello! I am <strong>Akatunanura Evra</strong>, a passionate developer and digital creator from Uganda. 
+      I believe in the power of technology to bring people together, solve problems, and make learning accessible to everyone.
+    </p>
+    <p>
+      <em>[Write your bio here: Tell people about your journey, your school, what you love building, your goals, or why you created Lets Discuss Together.]</em>
+    </p>
+  </section>
+
+  <!-- MY PROJECTS -->
+  <section class="card">
+    <h2>My Projects & Ventures</h2>
+    <p>Here are some of the platforms and websites I have built and own:</p>
+    
+    <!-- Buy Uganda -->
+    <a href="https://buyuganda.online" target="_blank" rel="noopener noreferrer" class="project-link">
+      <div class="project-icon">🇺🇬</div>
+      <div class="project-info">
+        <h3>buyuganda.online</h3>
+        <p>Supporting local businesses and products in Uganda.</p>
+      </div>
+      <div class="project-arrow">→</div>
+    </a>
+
+    <!-- Lets Discuss Together -->
+    <div class="project-link" style="cursor: default;">
+      <div class="project-icon">💬</div>
+      <div class="project-info">
+        <h3>Lets Discuss Together</h3>
+        <p>The platform you are currently using.</p>
+      </div>
+    </div>
+
+    <!-- Add more projects here if you want! -->
+  </section>
+
+  <!-- SKILLS -->
+  <section class="card">
+    <h2>Skills & Interests</h2>
+    <p>Things I work with and enjoy doing:</p>
+    <div class="tags">
+      <span class="tag">Web Development</span>
+      <span class="tag">HTML / CSS</span>
+      <span class="tag">JavaScript</span>
+      <span class="tag">Supabase</span>
+      <span class="tag">UI/UX Design</span>
+      <!-- You can add more tags here -->
+    </div>
+  </section>
+
+  <!-- CONTACT / SOCIALS -->
+  <section class="card">
+    <h2>Get in Touch</h2>
+    <div class="social-list">
+      
+      <!-- Email -->
+      <a href="mailto:your-email@example.com" class="social-item">
+        <div class="ic">✉️</div>
+        <div class="txt">
+          <h4>Email</h4>
+          <span>[your-email@example.com]</span>
+        </div>
+      </a>
+
+      <!-- Phone (Optional) -->
+      <a href="tel:+256XXXXXXXXX" class="social-item">
+        <div class="ic">📞</div>
+        <div class="txt">
+          <h4>Phone</h4>
+          <span>[+256 XXX XXX XXX]</span>
+        </div>
+      </a>
+
+      <!-- Social Media (Uncomment and fill as needed) -->
+      <!--
+      <a href="https://twitter.com/yourhandle" target="_blank" class="social-item">
+        <div class="ic">🐦</div>
+        <div class="txt">
+          <h4>Twitter / X</h4>
+          <span>@yourhandle</span>
+        </div>
+      </a>
+      -->
+
+    </div>
+  </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="links">
+    <a href="terms.html">Terms of Use</a>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="creator.html">Creator</a>
+  </div>
+  <div class="credit">an akatunanura evra production</div>
+</footer>
+
+</body>
+</html>
