@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<title>Help & User Guide — Lets Discuss Together</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%233b82f6'/><text x='50%' y='55%' font-size='60' text-anchor='middle' dominant-baseline='middle' fill='white'>💬</text></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0b1220;
+    --bg-2: #121a2b;
+    --card: #172236;
+    --primary: #3b82f6;
+    --primary-2: #2563eb;
+    --text: #e6edf7;
+    --muted: #93a4bd;
+    --border: #22304a;
+    --success: #10b981;
+  }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 40px;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* TOP BAR */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,18,32,.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .back-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    color: var(--text); font-size: 18px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .topbar h1 { font-size: 17px; font-weight: 800; letter-spacing: -.3px; flex: 1; }
+
+  /* WRAP */
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 14px 40px; }
+
+  /* HEADER */
+  .page-header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .page-header .logo {
+    width: 64px; height: 64px; margin: 0 auto 16px;
+    background: linear-gradient(135deg, var(--primary), #8b5cf6);
+    border-radius: 18px;
+    display: grid; place-items: center;
+    font-size: 32px;
+    box-shadow: 0 12px 28px rgba(59,130,246,.35);
+  }
+  .page-header h2 { font-size: 22px; font-weight: 800; letter-spacing: -.4px; }
+  .page-header p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+
+  /* ACCORDION */
+  .accordion {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+  .accordion:hover { border-color: #2a3c5a; }
+  .accordion.active { border-color: var(--primary); }
+
+  .acc-header {
+    padding: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer;
+    font-weight: 700; font-size: 15px;
+    user-select: none;
+  }
+  .acc-header .icon {
+    font-size: 20px; margin-right: 12px;
+  }
+  .acc-header .arrow {
+    color: var(--muted); font-size: 12px;
+    transition: transform .2s ease;
+  }
+  .accordion.active .acc-header .arrow {
+    transform: rotate(180deg);
+    color: var(--primary);
+  }
+
+  .acc-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .3s ease;
+    padding: 0 16px;
+    color: var(--muted); font-size: 14px;
+    line-height: 1.6;
+  }
+  .accordion.active .acc-body {
+    padding-bottom: 16px;
+  }
+
+  /* LIST STYLES INSIDE ACCORDION */
+  .acc-body ul { margin-left: 20px; margin-top: 8px; margin-bottom: 8px; }
+  .acc-body li { margin-bottom: 6px; }
+  .acc-body strong { color: var(--text); }
+  
+  .highlight-box {
+    background: rgba(59,130,246,.1);
+    border-left: 3px solid var(--primary);
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin: 12px 0;
+    font-size: 13.5px;
+    color: #93c5fd;
+  }
+
+  /* STILL NEED HELP? */
+  .contact-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    margin-top: 32px;
+  }
+  .contact-card h3 { font-size: 16px; margin-bottom: 8px; }
+  .contact-card p { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+  .btn-contact {
+    display: inline-block;
+    padding: 12px 24px;
+    background: var(--primary); color: #fff;
+    border-radius: 10px;
+    font-weight: 700; font-size: 14px;
+    transition: background .15s;
+  }
+  .btn-contact:hover { background: var(--primary-2); }
+
+  /* FOOTER */
+  footer {
+    margin-top: 40px; padding: 24px 14px;
+    border-top: 1px solid var(--border);
+    text-align: center; color: var(--muted); font-size: 13px;
+  }
+  footer .links { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+  footer .links a:hover { color: var(--text); }
+  footer .credit { font-size: 12px; opacity: .8; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <button class="back-btn" onclick="history.length > 1 ? history.back() : location.href='feed.html'">←</button>
+  <h1>Help & User Guide</h1>
+</header>
+
+<!-- MAIN CONTENT -->
+<main class="wrap">
+
+  <section class="page-header">
+    <div class="logo">💡</div>
+    <h2>How can we help you?</h2>
+    <p>Learn how to use Lets Discuss Together.</p>
+  </section>
+
+  <!-- ACCORDION ITEMS -->
+  <div class="accordion">
+    <div class="acc-header">
+      <span><span class="icon">📝</span> How to Ask a Question</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      <p>To ask a question, follow these simple steps:</p>
+      <ul>
+        <li>Tap the big <strong>➕ button</strong> at the bottom of the screen.</li>
+        <li>Select the <strong>Class</strong> and <strong>Subject</strong> your question belongs to.</li>
+        <li>Type your question in the text box.</li>
+        <li>Optionally, tap the <strong>📷 upload area</strong> to attach a picture of a problem (you can use an image instead of text!).</li>
+        <li>Tap <strong>Post Question</strong>.</li>
+      </ul>
+      <div class="highlight-box">
+        Tip: Make sure your question is clear so other students can understand exactly how to help you.
+      </div>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header">
+      <span><span class="icon">💬</span> How to Join a Discussion</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      <p>When you see a question you want to answer:</p>
+      <ul>
+        <li>Tap the <strong>💬 Discuss</strong> button on the question card.</li>
+        <li>You will enter the Discussion Room.</li>
+        <li>Type your answer in the text box at the bottom and tap <strong>Send (➤)</strong>.</li>
+        <li>You can also attach images, emojis, or record voice notes!</li>
+      </ul>
+      <p>If you see a helpful answer, tap the <strong>♡ heart button</strong> to like it.</p>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header">
+      <span><span class="icon">🎤</span> How to Send a Voice Note</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      <p>Sometimes it's easier to explain things by speaking. In the Discussion Room:</p>
+      <ul>
+        <li>Tap the <strong>🎤 microphone icon</strong> next to the text box.</li>
+        <li>If your browser asks for permission, tap <strong>Allow</strong> to use your microphone.</li>
+        <li>Speak your answer. You will see a red timer recording.</li>
+        <li>Tap <strong>Stop & Send</strong> when you are finished.</li>
+      </ul>
+      <div class="highlight-box">
+        Note: Voice notes are uploaded instantly. Make sure you are in a quiet place!
+      </div>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header">
+      <span><span class="icon">📚</span> How to Use the Papers Library</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      <p>The Papers tab is a library of resources shared by users.</p>
+      <p><strong>To Download:</strong> Tap the <strong>⬇ Download</strong> button on any paper. It will save directly to your device.</p>
+      <p><strong>To Upload:</strong> Tap the <strong>⬆ Upload button</strong> at the top right (or the floating button). Fill in the title, class, and subject, then select a PDF or image file (max 20MB).</p>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header">
+      <span><span class="icon">👤</span> Customizing Your Profile</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      <p>Your profile helps other students know who they are talking to.</p>
+      <ul>
+        <li>Go to the <strong>Profile</strong> tab.</li>
+        <li>Tap <strong>✎ Edit Profile</strong>.</li>
+        <li>Add your name, class, and phone number (all optional).</li>
+        <li>Tap the <strong>pencil icon</strong> on your avatar to upload a profile picture.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header">
+      <span><span class="icon">📱</span> Install as an App</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      <p>You can add Lets Discuss Together to your phone's home screen so it works like a real app!</p>
+      <p><strong>On Android (Chrome):</strong> Tap the three dots (⋮) in the top right corner and select <strong>"Add to Home screen"</strong> or <strong>"Install App"</strong>.</p>
+      <p><strong>On iPhone (Safari):</strong> Tap the <strong>Share button</strong> at the bottom, scroll down, and tap <strong>"Add to Home Screen"</strong>.</p>
+    </div>
+  </div>
+
+  <!-- STILL NEED HELP -->
+  <div class="contact-card">
+    <h3>Still need help?</h3>
+    <p>If you are experiencing technical issues or have a question that isn't answered here, reach out to the creator.</p>
+    <a href="creator.html" class="btn-contact">Contact Support</a>
+  </div>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="links">
+    <a href="terms.html">Terms of Use</a>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="creator.html">Creator</a>
+  </div>
+  <div class="credit">an akatunanura evra production</div>
+</footer>
+
+<script>
+  // Simple Accordion Logic
+  document.querySelectorAll('.acc-header').forEach(header => {
+    header.addEventListener('click', () => {
+      const acc = header.parentElement;
+      const body = header.nextElementSibling;
+      
+      // Close other open accordions
+      document.querySelectorAll('.accordion').forEach(item => {
+        if (item !== acc) {
+          item.classList.remove('active');
+          item.querySelector('.acc-body').style.maxHeight = null;
+        }
+      });
+
+      // Toggle current accordion
+      acc.classList.toggle('active');
+      
+      if (acc.classList.contains('active')) {
+        body.style.maxHeight = body.scrollHeight + "px";
+      } else {
+        body.style.maxHeight = null;
+      }
+    });
+  });
+</script>
+</body>
+</html>
