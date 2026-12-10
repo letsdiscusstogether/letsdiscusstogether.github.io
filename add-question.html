@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+<meta name="theme-color" content="#0f172a" />
+<title>Ask a Question — Lets Discuss Together</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0b1220; --bg-2: #121a2b; --card: #172236;
+    --primary: #3b82f6; --primary-2: #2563eb;
+    --text: #e6edf7; --muted: #93a4bd; --border: #22304a;
+    --danger: #ef4444; --success: #10b981;
+  }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 90px;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,18,32,.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .back-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    color: var(--text); font-size: 18px;
+    display: grid; place-items: center;
+  }
+  .topbar h1 { font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+
+  .form-wrap { max-width: 640px; margin: 0 auto; padding: 18px 14px 40px; }
+
+  /* Restored draft banner */
+  .draft-banner {
+    display: none;
+    align-items: center; gap: 10px;
+    background: rgba(59,130,246,.1);
+    border: 1px solid rgba(59,130,246,.3);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 13px; color: #93c5fd;
+  }
+  .draft-banner.show { display: flex; }
+  .draft-banner b { color: #fff; }
+  .draft-banner button {
+    margin-left: auto; background: transparent; color: #93c5fd;
+    border: 1px solid rgba(59,130,246,.4); border-radius: 8px;
+    padding: 5px 10px; font-size: 12px; font-weight: 600;
+  }
+
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block; font-size: 13px; font-weight: 700;
+    color: var(--muted); margin-bottom: 8px;
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .select-box, .text-input, .textarea {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    padding: 13px 14px;
+    font-size: 15px; font-family: inherit;
+    transition: border-color .15s;
+    outline: none;
+  }
+  .select-box:focus, .text-input:focus, .textarea:focus { border-color: var(--primary); }
+  .select-box {
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%2393a4bd' d='M6 8L0 0h12z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 38px;
+  }
+  .textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
+
+  .char-count { text-align: right; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 28px 20px;
+    text-align: center;
+    background: var(--bg-2);
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .upload-zone:hover, .upload-zone.drag {
+    border-color: var(--primary);
+    background: rgba(59,130,246,.06);
+  }
+  .upload-zone .emoji { font-size: 32px; margin-bottom: 8px; }
+  .upload-zone p { font-size: 14px; color: var(--muted); }
+  .upload-zone p b { color: var(--text); }
+  .upload-zone small { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  #fileInput { display: none; }
+
+  .preview-wrap { position: relative; display: none; margin-top: 12px; }
+  .preview-wrap.show { display: block; }
+  .preview-img {
+    width: 100%; border-radius: 12px; border: 1px solid var(--border);
+    max-height: 320px; object-fit: cover; display: block;
+  }
+  .remove-img {
+    position: absolute; top: 8px; right: 8px;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(0,0,0,.7); color: #fff; border: none; font-size: 20px;
+    display: grid; place-items: center;
+  }
+  .preview-lost {
+    display: none;
+    margin-top: 10px;
+    background: rgba(245,158,11,.1);
+    border: 1px solid rgba(245,158,11,.35);
+    color: #fcd34d;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .preview-lost.show { display: block; }
+
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .hint.error { color: var(--danger); }
+
+  .submit-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: rgba(18,26,43,.98);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    max-width: 640px; margin: 0 auto;
+    display: flex; gap: 10px;
+  }
+  .btn {
+    flex: 1; padding: 14px 18px;
+    border-radius: 12px;
+    font-weight: 700; font-size: 15px;
+    border: 1px solid transparent;
+    transition: transform .08s, background .15s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-2); }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+
+  .spinner {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+    animation: spin .7s linear infinite;
+    display: inline-block; vertical-align: middle; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff;
+    padding: 10px 18px; border-radius: 10px;
+    font-size: 14px; z-index: 1000;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+    animation: toastIn .2s ease;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(11,18,32,.85);
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 16px;
+  }
+  .overlay.show { display: flex; }
+  .overlay .spinner { width: 42px; height: 42px; border-width: 4px; margin: 0; }
+  .overlay p { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="back-btn" onclick="history.length > 1 ? history.back() : location.href='index.html'">←</button>
+  <h1>Ask a Question</h1>
+</header>
+
+<main class="form-wrap">
+  <div class="draft-banner" id="draftBanner">
+    <span><b>Draft restored.</b> Re-attach your image if you had one.</span>
+    <button id="clearDraftBtn">Clear</button>
+  </div>
+
+  <form id="questionForm" novalidate>
+
+    <div class="field">
+      <label for="selClass">Class *</label>
+      <select id="selClass" class="select-box" required>
+        <option value="">— Select class —</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="selSubject">Subject *</label>
+      <select id="selSubject" class="select-box" required>
+        <option value="">— Select subject —</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="txtQuestion">Your question <span style="text-transform:none;color:var(--muted)">(optional if image is provided)</span></label>
+      <textarea id="txtQuestion" class="textarea" placeholder="Type your question here…"></textarea>
+      <div class="char-count" id="charCount">0 words</div>
+    </div>
+
+    <div class="field">
+      <label>Attach image <span style="text-transform:none;color:var(--muted)">(optional — works as the question if no text)</span></label>
+
+      <div class="upload-zone" id="uploadZone">
+        <div class="emoji">📷</div>
+        <p><b>Tap to choose an image</b></p>
+        <small>JPG, PNG, WEBP · max 5MB</small>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" />
+
+      <div class="preview-wrap" id="previewWrap">
+        <img class="preview-img" id="previewImg" alt="preview" />
+        <button type="button" class="remove-img" id="removeImg" aria-label="remove image">×</button>
+      </div>
+
+      <div class="preview-lost" id="previewLost">
+        ⚠️ Your image was lost when you signed in. Please re-attach it.
+      </div>
+
+      <div class="hint error" id="formError" style="display:none"></div>
+    </div>
+
+  </form>
+</main>
+
+<div class="submit-bar">
+  <button class="btn btn-outline" type="button" id="cancelBtn">Cancel</button>
+  <button class="btn btn-primary" type="button" id="postBtn">Post Question</button>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="spinner"></div>
+  <p id="overlayMsg">Posting…</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   SUPABASE
+   ============================================================ */
+const SUPABASE_URL = "https://fnppstewlopdmxlqbfgy.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZucHBzdGV3bG9wZG14bHFiZmd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMDg2NDMsImV4cCI6MjExMTU4NDY0M30.iqSuvD-z9unSt7BVxTzrSjXRmRYfB2lXlkY5m9F_v6k";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true }
+});
+
+/* ============================================================
+   ELEMENTS
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const selClass     = $("#selClass");
+const selSubject   = $("#selSubject");
+const txtQuestion  = $("#txtQuestion");
+const charCount    = $("#charCount");
+const uploadZone   = $("#uploadZone");
+const fileInput    = $("#fileInput");
+const previewWrap  = $("#previewWrap");
+const previewImg   = $("#previewImg");
+const removeImgBtn = $("#removeImg");
+const formError    = $("#formError");
+const postBtn      = $("#postBtn");
+const overlay      = $("#overlay");
+const overlayMsg   = $("#overlayMsg");
+const draftBanner  = $("#draftBanner");
+const clearDraftBtn = $("#clearDraftBtn");
+const previewLost  = $("#previewLost");
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const DRAFT_KEY = "ldt_addq_draft";
+let currentUser = null;
+let selectedFile = null;
+let previewUrl = null;
+let savedPrefs = { class_id: null, subject_id: null };
+let draftHadImage = false;
+let isPosting = false;
+
+/* ============================================================
+   LOGIN GUARD
+   ============================================================ */
+function loginUrl() {
+  return `login.html?next=${encodeURIComponent(location.href)}`;
+}
+
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session?.user) {
+    location.replace(loginUrl());
+    throw new Error("not-authenticated");
+  }
+  currentUser = session.user;
+  const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
+  if (prof) {
+    savedPrefs.class_id   = prof.preferred_class_id   || null;
+    savedPrefs.subject_id = prof.preferred_subject_id || null;
+  }
+}
+
+/* ============================================================
+   DRAFT PERSISTENCE
+   ============================================================ */
+function saveDraft() {
+  const draft = {
+    class_id:   selClass.value,
+    subject_id: selSubject.value,
+    text:       txtQuestion.value,
+    hadImage:   !!selectedFile,
+    ts:         Date.now()
+  };
+  sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+}
+
+function loadDraft() {
+  const raw = sessionStorage.getItem(DRAFT_KEY);
+  if (!raw) return null;
+  try {
+    const d = JSON.parse(raw);
+    // Expire drafts older than 2 hours
+    if (Date.now() - d.ts > 2 * 60 * 60 * 1000) {
+      sessionStorage.removeItem(DRAFT_KEY);
+      return null;
+    }
+    return d;
+  } catch {
+    return null;
+  }
+}
+
+function clearDraft() {
+  sessionStorage.removeItem(DRAFT_KEY);
+}
+
+/* ============================================================
+   LOAD CLASSES / SUBJECTS
+   ============================================================ */
+async function loadOptions() {
+  const [c, s] = await Promise.all([
+    sb.from("classes").select("id,name").order("name"),
+    sb.from("subjects").select("id,name").order("name")
+  ]);
+  const classes = c.data || [];
+  const subjects = s.data || [];
+
+  classes.forEach(cl => {
+    const opt = document.createElement("option");
+    opt.value = cl.id;
+    opt.textContent = cl.name;
+    selClass.appendChild(opt);
+  });
+  subjects.forEach(su => {
+    const opt = document.createElement("option");
+    opt.value = su.id;
+    opt.textContent = su.name;
+    selSubject.appendChild(opt);
+  });
+}
+
+/* ============================================================
+   RESTORE DRAFT (after options loaded)
+   ============================================================ */
+function restoreDraftOrPrefs() {
+  const draft = loadDraft();
+
+  if (draft) {
+    if (draft.class_id)   selClass.value   = draft.class_id;
+    if (draft.subject_id) selSubject.value = draft.subject_id;
+    if (draft.text)       txtQuestion.value = draft.text;
+    draftHadImage = !!draft.hadImage;
+    updateWordCount();
+
+    if (draftHadImage) previewLost.classList.add("show");
+
+    draftBanner.classList.add("show");
+    return;
+  }
+
+  // No draft → use saved prefs
+  if (savedPrefs.class_id)   selClass.value   = savedPrefs.class_id;
+  if (savedPrefs.subject_id) selSubject.value = savedPrefs.subject_id;
+}
+
+/* ============================================================
+   WORD COUNTER
+   ============================================================ */
+function updateWordCount() {
+  const text = txtQuestion.value.trim();
+  const words = text ? text.split(/\s+/).length : 0;
+  charCount.textContent = `${words} word${words !== 1 ? "s" : ""}`;
+}
+txtQuestion.addEventListener("input", () => {
+  updateWordCount();
+  saveDraft();
+});
+
+/* ============================================================
+   IMAGE UPLOAD
+   ============================================================ */
+uploadZone.addEventListener("click", () => fileInput.click());
+uploadZone.addEventListener("dragover", e => {
+  e.preventDefault(); uploadZone.classList.add("drag");
+});
+uploadZone.addEventListener("dragleave", () => uploadZone.classList.remove("drag"));
+uploadZone.addEventListener("drop", e => {
+  e.preventDefault(); uploadZone.classList.remove("drag");
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener("change", () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+  formError.style.display = "none";
+  if (!file.type.startsWith("image/")) {
+    showError("Please select a valid image file.");
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showError("Image is too large. Max 5MB.");
+    return;
+  }
+  selectedFile = file;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = URL.createObjectURL(file);
+  previewImg.src = previewUrl;
+  previewWrap.classList.add("show");
+  uploadZone.style.display = "none";
+  previewLost.classList.remove("show");
+  saveDraft();
+}
+
+removeImgBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  selectedFile = null;
+  fileInput.value = "";
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
+  previewWrap.classList.remove("show");
+  uploadZone.style.display = "block";
+  previewLost.classList.remove("show");
+  saveDraft();
+});
+
+/* ============================================================
+   SAVE DRAFT ON SELECT CHANGE
+   ============================================================ */
+selClass.addEventListener("change", saveDraft);
+selSubject.addEventListener("change", saveDraft);
+
+/* ============================================================
+   VALIDATION + SUBMIT
+   ============================================================ */
+function showError(msg) {
+  formError.textContent = msg;
+  formError.style.display = "block";
+}
+function clearError() { formError.style.display = "none"; }
+
+function validate() {
+  clearError();
+  if (!selClass.value)   return "Please select a class.";
+  if (!selSubject.value) return "Please select a subject.";
+  const hasText  = txtQuestion.value.trim().length > 0;
+  const hasImage = !!selectedFile;
+  if (!hasText && !hasImage) return "Add a question (text or image).";
+  return null;
+}
+
+postBtn.addEventListener("click", async () => {
+  if (isPosting) return;
+  const err = validate();
+  if (err) { showError(err); return; }
+
+  isPosting = true;
+  postBtn.disabled = true;
+  overlay.classList.add("show");
+  overlayMsg.textContent = selectedFile ? "Uploading image…" : "Posting…";
+
+  try {
+    let imageUrl = null;
+
+    if (selectedFile) {
+      const ext = selectedFile.name.split(".").pop().toLowerCase() || "jpg";
+      const path = `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await sb.storage
+        .from("question-images")
+        .upload(path, selectedFile, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: selectedFile.type
+        });
+      if (upErr) throw new Error("Upload failed: " + upErr.message);
+
+      const { data: pub } = sb.storage.from("question-images").getPublicUrl(path);
+      imageUrl = pub.publicUrl;
+      overlayMsg.textContent = "Posting…";
+    }
+
+    const payload = {
+      user_id: currentUser.id,
+      class_id: selClass.value,
+      subject_id: selSubject.value,
+      text_content: txtQuestion.value.trim() || null,
+      image_url: imageUrl
+    };
+    const { data: inserted, error: insErr } = await sb
+      .from("questions")
+      .insert(payload)
+      .select("id")
+      .single();
+    if (insErr) throw new Error(insErr.message);
+
+    // Save prefs for next time
+    await sb.from("profiles").update({
+      preferred_class_id: selClass.value,
+      preferred_subject_id: selSubject.value
+    }).eq("id", currentUser.id);
+
+    // Clear draft — post succeeded
+    clearDraft();
+
+    overlayMsg.textContent = "Posted! Redirecting…";
+    setTimeout(() => {
+      location.href = `discussion-room.html?q=${inserted.id}`;
+    }, 500);
+  } catch (e) {
+    console.error(e);
+    overlay.classList.remove("show");
+    postBtn.disabled = false;
+    isPosting = false;
+    showError(e.message || "Something went wrong. Try again.");
+  }
+});
+
+/* ============================================================
+   CANCEL
+   ============================================================ */
+$("#cancelBtn").addEventListener("click", () => {
+  clearDraft();
+  if (history.length > 1) history.back();
+  else location.href = "index.html";
+});
+
+/* ============================================================
+   CLEAR DRAFT BANNER
+   ============================================================ */
+clearDraftBtn.addEventListener("click", () => {
+  clearDraft();
+  draftBanner.classList.remove("show");
+  previewLost.classList.remove("show");
+  draftHadImage = false;
+  // Don't clear current field values — user may want to keep them
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot() {
+  try {
+    await initAuth();
+    await loadOptions();
+    restoreDraftOrPrefs();
+  } catch (e) {
+    console.warn("boot", e);
+  }
+})();
+
+/* Save draft on page hide too */
+window.addEventListener("pagehide", () => {
+  if (currentUser) saveDraft();
+});
+</script>
+</body>
+</html>

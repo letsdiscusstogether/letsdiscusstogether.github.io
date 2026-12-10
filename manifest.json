@@ -1,0 +1,47 @@
+{
+  "name": "Lets Discuss Together",
+  "short_name": "LDT",
+  "description": "Student discussion hub — ask, discuss, learn.",
+  "start_url": "./",
+  "scope": "./",
+  "id": "/letsdiscusstogether/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#0f172a",
+  "categories": ["education", "social"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ask a Question",
+      "short_name": "Ask",
+      "url": "./add-question.html",
+      "description": "Post a new question"
+    },
+    {
+      "name": "My Profile",
+      "short_name": "Profile",
+      "url": "./profile.html",
+      "description": "View your profile"
+    }
+  ]
+}

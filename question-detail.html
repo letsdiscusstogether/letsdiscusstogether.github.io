@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<title>Question — Lets Discuss Together</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0b1220; --bg-2: #121a2b; --card: #172236;
+    --primary: #3b82f6; --primary-2: #2563eb;
+    --text: #e6edf7; --muted: #93a4bd; --border: #22304a;
+    --danger: #ef4444; --heart: #f43f5e; --save: #f59e0b;
+  }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 90px;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* TOP BAR */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,18,32,.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .back-btn, .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    color: var(--text); font-size: 18px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .topbar h1 { font-size: 16px; font-weight: 800; flex: 1; letter-spacing: -.3px; }
+
+  /* CONTENT */
+  .content { max-width: 640px; margin: 0 auto; padding: 16px 14px 40px; }
+
+  /* SIGN-IN BANNER */
+  .signin-banner {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(59,130,246,.1);
+    border: 1px solid rgba(59,130,246,.3);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 13px; color: #93c5fd;
+  }
+  .signin-banner b { color: #fff; }
+  .signin-banner button {
+    margin-left: auto; background: var(--primary); color: #fff;
+    border: none; border-radius: 8px;
+    padding: 6px 12px; font-size: 12.5px; font-weight: 700;
+  }
+
+  /* QUESTION CARD */
+  .q-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 16px;
+    animation: fadeIn .25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .q-head {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .avatar {
+    width: 46px; height: 46px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: grid; place-items: center;
+    font-weight: 800; color: #fff; font-size: 17px;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .q-meta { flex: 1; min-width: 0; }
+  .q-meta .name { font-weight: 700; font-size: 15px; }
+  .q-meta .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .q-meta .sub .dot { margin: 0 5px; opacity: .6; }
+
+  /* FOLLOW BUTTON */
+  .follow-btn {
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12.5px; font-weight: 700;
+    border: 1px solid var(--primary);
+    background: var(--primary); color: #fff;
+    transition: opacity .15s, background .15s;
+    flex-shrink: 0;
+  }
+  .follow-btn:hover { background: var(--primary-2); }
+  .follow-btn.following {
+    background: transparent; color: #93c5fd;
+    border-color: rgba(59,130,246,.4);
+  }
+  .follow-btn.following:hover { background: rgba(239,68,68,.1); color: #fca5a5; border-color: rgba(239,68,68,.4); }
+  .follow-btn:disabled { opacity: .5; cursor: wait; }
+
+  .q-badges {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .q-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 11px;
+    background: rgba(59,130,246,.12);
+    border: 1px solid rgba(59,130,246,.28);
+    color: #93c5fd;
+    border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+  }
+
+  .q-text {
+    font-size: 16px; line-height: 1.6;
+    white-space: pre-wrap; word-wrap: break-word;
+    margin-bottom: 16px;
+  }
+  .q-img {
+    display: block;
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    max-height: 500px;
+    object-fit: contain;
+    background: var(--bg-2);
+    margin-bottom: 16px;
+    cursor: zoom-in;
+  }
+
+  .q-stats {
+    display: flex; gap: 18px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+    font-size: 13px; color: var(--muted);
+  }
+  .q-stats span { display: inline-flex; align-items: center; gap: 5px; }
+  .q-stats b { color: var(--text); font-weight: 700; }
+
+  /* ACTION BUTTONS ROW */
+  .q-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (min-width: 480px) {
+    .q-actions { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  }
+  .q-actions button, .q-actions a {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 12px 8px;
+    border-radius: 12px;
+    font-weight: 700; font-size: 13.5px;
+    border: 1px solid var(--border);
+    background: var(--bg-2); color: var(--text);
+    transition: transform .08s, background .15s, color .15s;
+    min-width: 0;
+  }
+  .q-actions button:active, .q-actions a:active { transform: scale(.98); }
+  .q-actions button:hover, .q-actions a:hover { background: var(--card); }
+  .q-actions .btn-like.liked { color: var(--heart); border-color: rgba(244,63,94,.4); background: rgba(244,63,94,.08); }
+  .q-actions .btn-save.saved { color: var(--save); border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.08); }
+  .q-actions .btn-discuss {
+    background: var(--primary); border-color: var(--primary); color: #fff;
+  }
+  .q-actions .btn-discuss:hover { background: var(--primary-2); }
+
+  /* ANSWERS PREVIEW */
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 24px 0 12px;
+  }
+  .sec-head h2 {
+    font-size: 15px; font-weight: 800;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sec-head h2::before {
+    content: ""; width: 4px; height: 15px;
+    background: var(--primary); border-radius: 4px;
+  }
+  .sec-head a { color: #93c5fd; font-size: 13px; font-weight: 600; }
+
+  .answer-mini {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 8px;
+    display: flex; gap: 10px;
+  }
+  .answer-mini .av {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: grid; place-items: center;
+    font-weight: 800; color: #fff; font-size: 13px;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .answer-mini .av img { width: 100%; height: 100%; object-fit: cover; }
+  .answer-mini .body { flex: 1; min-width: 0; }
+  .answer-mini .body .name { font-weight: 700; font-size: 13px; }
+  .answer-mini .body .txt {
+    font-size: 13.5px; color: var(--muted); margin-top: 3px;
+    overflow: hidden; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+
+  .no-answers {
+    background: var(--card); border: 1px dashed var(--border);
+    border-radius: 14px; padding: 32px 20px; text-align: center;
+    color: var(--muted); font-size: 14px;
+  }
+  .no-answers .emoji { font-size: 36px; margin-bottom: 8px; }
+  .no-answers a { color: #93c5fd; font-weight: 700; }
+
+  /* lightbox */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,.92);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .lightbox.show { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 8px; }
+  .lightbox .close-lb {
+    position: absolute; top: 16px; right: 16px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(255,255,255,.15); color: #fff;
+    border: none; font-size: 22px;
+  }
+
+  /* BOTTOM TAB */
+  .bottom-tab {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: rgba(18,26,43,.98);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    display: flex; justify-content: space-around; align-items: center;
+    max-width: 640px; margin: 0 auto;
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    flex: 1; padding: 6px 0; color: var(--muted); font-size: 11px; font-weight: 600;
+  }
+  .tab .ic { font-size: 22px; line-height: 1; }
+  .tab.plus-btn { flex: 0 0 auto; }
+  .tab.plus-btn .ic {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary), #8b5cf6);
+    color: #fff; display: grid; place-items: center;
+    font-size: 26px; font-weight: 300;
+    box-shadow: 0 8px 20px rgba(59,130,246,.4);
+    margin-top: -12px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 10px 18px;
+    border-radius: 10px; font-size: 14px; z-index: 1000;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+  }
+
+  /* skeleton */
+  .skeleton {
+    background: linear-gradient(90deg, var(--bg-2) 0%, var(--card) 50%, var(--bg-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 14px; height: 180px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+</style>
+</head>
+<body>
+
+<!-- ========== TOP BAR ========== -->
+<header class="topbar">
+  <button class="back-btn" onclick="history.length > 1 ? history.back() : location.href='index.html'">←</button>
+  <h1>Question Details</h1>
+  <button class="icon-btn" id="topShare" title="Share">🔗</button>
+</header>
+
+<!-- ========== CONTENT ========== -->
+<main class="content" id="content">
+  <div class="skeleton"></div>
+  <div class="skeleton" style="height:80px;margin-top:16px"></div>
+</main>
+
+<!-- ========== LIGHTBOX ========== -->
+<div class="lightbox" id="lightbox">
+  <button class="close-lb" id="lightboxClose">×</button>
+  <img id="lightboxImg" alt="question image" />
+</div>
+
+<!-- ========== BOTTOM TAB ========== -->
+<nav class="bottom-tab">
+  <a href="index.html" class="tab"><span class="ic">🏠</span><span>Home</span></a>
+  <a href="papers.html" class="tab"><span class="ic">📚</span><span>Papers</span></a>
+  <a href="add-question.html" class="tab plus-btn" aria-label="Add question"><span class="ic">＋</span></a>
+  <a href="profile.html" class="tab"><span class="ic">👤</span><span>Profile</span></a>
+</nav>
+
+<!-- ========== SUPABASE ============ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   SUPABASE
+   ============================================================ */
+const SUPABASE_URL = "https://fnppstewlopdmxlqbfgy.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZucHBzdGV3bG9wZG14bHFiZmd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMDg2NDMsImV4cCI6MjExMTU4NDY0M30.iqSuvD-z9unSt7BVxTzrSjXRmRYfB2lXlkY5m9F_v6k";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true }
+});
+
+/* ============================================================
+   ELEMENTS
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const content      = $("#content");
+const lightbox     = $("#lightbox");
+const lightboxImg  = $("#lightboxImg");
+const lightboxClose = $("#lightboxClose");
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const questionId = new URLSearchParams(location.search).get("id");
+let currentUser  = null;
+let question     = null;
+let isFollowing  = false;
+let isLiked      = false;
+let isSaved      = false;
+let viewEnteredAt = 0;
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function escapeHtml(s) {
+  if (!s) return "";
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[c]));
+}
+function initials(n) {
+  if (!n) return "?";
+  const p = n.trim().split(/\s+/);
+  return ((p[0]?.[0]||"") + (p[1]?.[0]||"")).toUpperCase() || "?";
+}
+function timeAgo(iso) {
+  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s/60) + "m ago";
+  if (s < 86400) return Math.floor(s/3600) + "h ago";
+  if (s < 7*86400) return Math.floor(s/86400) + "d ago";
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+function toast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+function loginUrl() {
+  return `login.html?next=${encodeURIComponent(location.href)}`;
+}
+function gate() {
+  if (currentUser) return true;
+  toast("Sign in to continue");
+  setTimeout(() => { location.href = loginUrl(); }, 600);
+  return false;
+}
+function sessionId() {
+  let s = sessionStorage.getItem("ldt_sid");
+  if (!s) { s = crypto.randomUUID(); sessionStorage.setItem("ldt_sid", s); }
+  return s;
+}
+
+/* ============================================================
+   MISSING id
+   ============================================================ */
+if (!questionId) {
+  content.innerHTML = `
+    <div class="no-answers">
+      <div class="emoji">🤔</div>
+      <p>No question selected.</p>
+      <p style="margin-top:10px"><a href="index.html">← Back to feed</a></p>
+    </div>`;
+}
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  currentUser = session?.user || null;
+}
+
+/* ============================================================
+   LOAD QUESTION
+   ============================================================ */
+async function loadQuestion() {
+  if (!questionId) return;
+  const { data, error } = await sb
+    .from("questions")
+    .select(`
+      id, user_id, text_content, image_url, like_count, answer_count, view_count, created_at,
+      profiles:user_id ( full_name, avatar_url ),
+      classes:class_id ( name ),
+      subjects:subject_id ( name )
+    `)
+    .eq("id", questionId)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (error || !data) {
+    content.innerHTML = `
+      <div class="no-answers">
+        <div class="emoji">😕</div>
+        <p>Question not found or has been removed.</p>
+        <p style="margin-top:10px"><a href="index.html">← Back to feed</a></p>
+      </div>`;
+    return;
+  }
+  question = data;
+
+  // Load my interaction state in parallel
+  await Promise.all([
+    loadFollowState(),
+    loadLikeState(),
+    loadSaveState()
+  ]);
+
+  render();
+  recordView();
+}
+
+async function loadFollowState() {
+  if (!currentUser || !question || currentUser.id === question.user_id) {
+    isFollowing = false;
+    return;
+  }
+  const { data } = await sb.from("follows")
+    .select("follower_id")
+    .eq("follower_id", currentUser.id)
+    .eq("following_id", question.user_id)
+    .maybeSingle();
+  isFollowing = !!data;
+}
+
+async function loadLikeState() {
+  if (!currentUser || !question) return;
+  const { data } = await sb.from("question_likes")
+    .select("id")
+    .eq("user_id", currentUser.id)
+    .eq("question_id", question.id)
+    .maybeSingle();
+  isLiked = !!data;
+}
+
+async function loadSaveState() {
+  if (!currentUser || !question) return;
+  const { data } = await sb.from("saved_questions")
+    .select("question_id")
+    .eq("user_id", currentUser.id)
+    .eq("question_id", question.id)
+    .maybeSingle();
+  isSaved = !!data;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render() {
+  const q = question;
+  const name = q.profiles?.full_name || "Anonymous";
+  const avatar = q.profiles?.avatar_url
+    ? `<img src="${escapeHtml(q.profiles.avatar_url)}" alt="">`
+    : initials(name);
+  const clsName = q.classes?.name;
+  const subName = q.subjects?.name;
+  const isOwn = currentUser && q.user_id === currentUser.id;
+
+  const badges = [
+    clsName ? `<span class="q-badge">🏫 ${escapeHtml(clsName)}</span>` : "",
+    subName ? `<span class="q-badge">📖 ${escapeHtml(subName)}</span>` : ""
+  ].filter(Boolean).join("");
+
+  const discussUrl = `discussion-room.html?q=${q.id}`;
+
+  // Sign-in banner
+  const signinBanner = currentUser ? "" : `
+    <div class="signin-banner">
+      <span><b>Sign in</b> to like, save, follow & answer.</span>
+      <button id="bannerSignIn">Sign In</button>
+    </div>`;
+
+  // Follow button — hidden on own post
+  const followBtn = (!isOwn && currentUser !== undefined) ? `
+    <button class="follow-btn ${isFollowing ? "following" : ""}" id="followBtn" data-uid="${q.user_id}">
+      ${isFollowing ? "Following" : "+ Follow"}
+    </button>` : "";
+
+  content.innerHTML = `
+    ${signinBanner}
+
+    <article class="q-card">
+      <div class="q-head">
+        <a href="profile.html?id=${q.user_id}" class="avatar">${avatar}</a>
+        <div class="q-meta">
+          <a href="profile.html?id=${q.user_id}" class="name">${escapeHtml(name)}</a>
+          <div class="sub">${timeAgo(q.created_at)}</div>
+        </div>
+        ${followBtn}
+      </div>
+
+      ${badges ? `<div class="q-badges">${badges}</div>` : ""}
+
+      ${q.text_content ? `<div class="q-text">${escapeHtml(q.text_content)}</div>` : ""}
+      ${q.image_url ? `<img class="q-img" id="qImg" src="${escapeHtml(q.image_url)}" alt="question image" loading="lazy" />` : ""}
+
+      <div class="q-stats">
+        <span>💬 <b id="statAnswers">${q.answer_count || 0}</b> answers</span>
+        <span>👁 <b id="statViews">${q.view_count || 0}</b> views</span>
+        <span>♥ <b id="statLikes">${q.like_count || 0}</b> likes</span>
+      </div>
+
+      <div class="q-actions">
+        <button class="btn-like ${isLiked ? "liked" : ""}" id="btnLike">
+          <span>${isLiked ? "♥" : "♡"}</span>
+          <span>Like</span>
+        </button>
+        <button class="btn-save ${isSaved ? "saved" : ""}" id="btnSave">
+          <span>${isSaved ? "🔖" : "📑"}</span>
+          <span>${isSaved ? "Saved" : "Save"}</span>
+        </button>
+        <button class="btn-share" id="btnShare">
+          <span>🔗</span><span>Share</span>
+        </button>
+        <a href="${discussUrl}" class="btn-discuss">
+          <span>💬</span><span>Discuss</span>
+        </a>
+      </div>
+    </article>
+
+    <div class="sec-head">
+      <h2>Recent Answers</h2>
+      <a href="${discussUrl}">View all →</a>
+    </div>
+    <div id="answersPreview">
+      <div class="skeleton" style="height:70px"></div>
+    </div>
+  `;
+
+  bindEvents();
+  loadAnswerPreview();
+}
+
+/* ============================================================
+   BIND EVENTS
+   ============================================================ */
+function bindEvents() {
+  // Image lightbox
+  const img = $("#qImg");
+  if (img) {
+    img.addEventListener("click", () => {
+      lightboxImg.src = img.src;
+      lightbox.classList.add("show");
+    });
+  }
+
+  // Sign-in banner
+  const bs = $("#bannerSignIn");
+  if (bs) bs.addEventListener("click", () => { location.href = loginUrl(); });
+
+  // Follow
+  const fb = $("#followBtn");
+  if (fb) fb.addEventListener("click", toggleFollow);
+
+  // Like
+  $("#btnLike")?.addEventListener("click", toggleLike);
+
+  // Save
+  $("#btnSave")?.addEventListener("click", toggleSave);
+
+  // Share
+  $("#btnShare")?.addEventListener("click", doShare);
+}
+
+/* ============================================================
+   FOLLOW TOGGLE
+   ============================================================ */
+async function toggleFollow() {
+  if (!gate()) return;
+  const btn = $("#followBtn");
+  if (!btn) return;
+  if (btn.disabled) return;
+  btn.disabled = true;
+
+  const wasFollowing = isFollowing;
+  isFollowing = !isFollowing;
+  btn.textContent = isFollowing ? "Following" : "+ Follow";
+  btn.classList.toggle("following", isFollowing);
+
+  try {
+    if (isFollowing) {
+      const { error } = await sb.from("follows")
+        .insert({ follower_id: currentUser.id, following_id: question.user_id });
+      if (error && error.code !== "23505") throw error;
+    } else {
+      const { error } = await sb.from("follows")
+        .delete()
+        .eq("follower_id", currentUser.id)
+        .eq("following_id", question.user_id);
+      if (error) throw error;
+    }
+  } catch (err) {
+    // Revert
+    isFollowing = wasFollowing;
+    btn.textContent = isFollowing ? "Following" : "+ Follow";
+    btn.classList.toggle("following", isFollowing);
+    toast("Couldn't update follow");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ============================================================
+   LIKE TOGGLE
+   ============================================================ */
+async function toggleLike() {
+  if (!gate()) return;
+  const btn = $("#btnLike");
+  if (!btn || btn.dataset.pending === "1") return;
+  btn.dataset.pending = "1";
+
+  const wasLiked = isLiked;
+  const countEl = $("#statLikes");
+  const current = parseInt(countEl.textContent, 10) || 0;
+
+  isLiked = !isLiked;
+  btn.classList.toggle("liked", isLiked);
+  btn.querySelector("span").textContent = isLiked ? "♥" : "♡";
+  countEl.textContent = isLiked ? current + 1 : Math.max(0, current - 1);
+
+  try {
+    if (isLiked) {
+      const { error } = await sb.from("question_likes")
+        .insert({ question_id: question.id, user_id: currentUser.id });
+      if (error && error.code !== "23505") throw error;
+    } else {
+      const { error } = await sb.from("question_likes")
+        .delete().eq("question_id", question.id).eq("user_id", currentUser.id);
+      if (error) throw error;
+    }
+  } catch {
+    isLiked = wasLiked;
+    btn.classList.toggle("liked", isLiked);
+    btn.querySelector("span").textContent = isLiked ? "♥" : "♡";
+    countEl.textContent = current;
+    toast("Couldn't update like");
+  } finally {
+    btn.dataset.pending = "0";
+  }
+}
+
+/* ============================================================
+   SAVE TOGGLE
+   ============================================================ */
+async function toggleSave() {
+  if (!gate()) return;
+  const btn = $("#btnSave");
+  if (!btn || btn.dataset.pending === "1") return;
+  btn.dataset.pending = "1";
+
+  const wasSaved = isSaved;
+  isSaved = !isSaved;
+  btn.classList.toggle("saved", isSaved);
+  btn.querySelector("span:first-child").textContent = isSaved ? "🔖" : "📑";
+  btn.querySelector("span:last-child").textContent = isSaved ? "Saved" : "Save";
+
+  try {
+    if (isSaved) {
+      const { error } = await sb.from("saved_questions")
+        .insert({ question_id: question.id, user_id: currentUser.id });
+      if (error && error.code !== "23505") throw error;
+      toast("Saved to your profile");
+    } else {
+      const { error } = await sb.from("saved_questions")
+        .delete().eq("question_id", question.id).eq("user_id", currentUser.id);
+      if (error) throw error;
+      toast("Removed from saved");
+    }
+  } catch {
+    isSaved = wasSaved;
+    btn.classList.toggle("saved", isSaved);
+    btn.querySelector("span:first-child").textContent = isSaved ? "🔖" : "📑";
+    btn.querySelector("span:last-child").textContent = isSaved ? "Saved" : "Save";
+    toast("Couldn't update saved");
+  } finally {
+    btn.dataset.pending = "0";
+  }
+}
+
+/* ============================================================
+   ANSWER PREVIEW (newest 3)
+   ============================================================ */
+async function loadAnswerPreview() {
+  const box = $("#answersPreview");
+  if (!box) return;
+  const { data, error } = await sb
+    .from("answers")
+    .select(`
+      id, text_content, image_url, voice_url, created_at,
+      profiles:user_id ( full_name, avatar_url )
+    `)
+    .eq("question_id", questionId)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(3);
+
+  if (error || !data || data.length === 0) {
+    box.innerHTML = `
+      <div class="no-answers">
+        <div class="emoji">💬</div>
+        <p>No answers yet. <a href="discussion-room.html?q=${questionId}">Be the first to help →</a></p>
+      </div>`;
+    return;
+  }
+
+  box.innerHTML = data.map(a => {
+    const name = a.profiles?.full_name || "Anonymous";
+    const av = a.profiles?.avatar_url
+      ? `<img src="${escapeHtml(a.profiles.avatar_url)}" alt="">`
+      : initials(name);
+    let preview = a.text_content || "";
+    if (!preview && a.image_url) preview = "📷 Image answer";
+    if (!preview && a.voice_url) preview = "🎤 Voice answer";
+    return `
+      <a href="discussion-room.html?q=${questionId}" class="answer-mini">
+        <div class="av">${av}</div>
+        <div class="body">
+          <div class="name">${escapeHtml(name)}</div>
+          <div class="txt">${escapeHtml(preview)}</div>
+        </div>
+      </a>
+    `;
+  }).join("");
+}
+
+/* ============================================================
+   SHARE
+   ============================================================ */
+async function doShare() {
+  const url = `${location.origin}/question-detail.html?id=${questionId}`;
+  const text = question?.text_content?.slice(0, 100) || "Check out this question";
+  const title = "Lets Discuss Together";
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text, url });
+      sb.rpc("record_share", { p_question_id: questionId, p_platform: "native" }).catch(() => {});
+      return;
+    } catch {}
+  }
+
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("Link copied to clipboard");
+    sb.rpc("record_share", { p_question_id: questionId, p_platform: "copy" }).catch(() => {});
+  } catch {
+    prompt("Copy this link:", url);
+  }
+}
+$("#topShare").addEventListener("click", doShare);
+
+/* ============================================================
+   VIEW TRACKING (dwell)
+   ============================================================ */
+function recordView() {
+  if (!questionId) return;
+  viewEnteredAt = Date.now();
+  if (!sessionStorage.getItem("ldt_viewed_" + questionId)) {
+    sessionStorage.setItem("ldt_viewed_" + questionId, "1");
+    sb.rpc("record_view", {
+      p_question_id: questionId,
+      p_dwell_ms: 0,
+      p_session_id: sessionId()
+    }).catch(() => {});
+  }
+}
+
+window.addEventListener("pagehide", () => {
+  if (viewEnteredAt > 0 && questionId) {
+    const dwell = Date.now() - viewEnteredAt;
+    if (dwell > 500 && dwell < 30 * 60 * 1000) {
+      // best-effort dwell update via a second record_view (only fires once per session due to guard)
+      // No — record_view inserts a new row; we use it as a light "second read" signal
+      // To keep it simple: we don't post again. The dwell we captured covers the initial view.
+    }
+  }
+});
+
+/* ============================================================
+   LIGHTBOX
+   ============================================================ */
+lightboxClose.addEventListener("click", () => lightbox.classList.remove("show"));
+lightbox.addEventListener("click", e => { if (e.target === lightbox) lightbox.classList.remove("show"); });
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot() {
+  if (!questionId) return;
+  try {
+    await initAuth();
+    await loadQuestion();
+  } catch (e) {
+    console.warn("boot", e);
+  }
+})();
+</script>
+</body>
+</html>

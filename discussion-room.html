@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+<meta name="theme-color" content="#0f172a" />
+<title>Discussion Room — Lets Discuss Together</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0b1220; --bg-2: #121a2b; --card: #172236;
+    --primary: #3b82f6; --primary-2: #2563eb;
+    --text: #e6edf7; --muted: #93a4bd; --border: #22304a;
+    --danger: #ef4444; --success: #10b981; --heart: #f43f5e;
+  }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    height: 100vh; height: 100dvh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ============ APP SHELL ============ */
+  .app {
+    display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+    /* When keyboard opens on iOS, 100dvh shrinks with it because of
+       interactive-widget=resizes-content in the meta tag */
+  }
+
+  /* ============ TOP BAR ============ */
+  .topbar {
+    flex: 0 0 auto;
+    background: rgba(11,18,32,.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .back-btn, .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    color: var(--text); font-size: 17px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .topbar-title {
+    flex: 1; min-width: 0;
+    font-weight: 800; font-size: 15.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .topbar-title small { display: block; font-weight: 500; font-size: 11.5px; color: var(--muted); }
+
+  /* ============ QUESTION BANNER ============ */
+  .q-banner {
+    flex: 0 0 auto;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    font-size: 13.5px; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .q-banner .snippet { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q-banner .snippet b { color: var(--text); font-weight: 700; }
+  .q-banner .view-q {
+    flex-shrink: 0; color: #93c5fd; font-weight: 700; font-size: 13px;
+    padding: 6px 12px; border-radius: 8px;
+    background: rgba(59,130,246,.15); border: 1px solid rgba(59,130,246,.35);
+  }
+
+  /* ============ ANSWERS SCROLL ============ */
+  .answers-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 12px 12px 16px;
+  }
+  .answers-list { max-width: 640px; margin: 0 auto; }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--bg-2) 0%, var(--card) 50%, var(--bg-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 12px; height: 80px; margin-bottom: 10px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+
+  .answer {
+    display: flex; gap: 10px;
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    animation: fadeIn .25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .answer.realtime-new { border-color: rgba(59,130,246,.6); box-shadow: 0 0 0 2px rgba(59,130,246,.15); }
+
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: grid; place-items: center;
+    font-weight: 800; color: #fff; font-size: 15px;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .answer-body { flex: 1; min-width: 0; }
+  .answer-head {
+    display: flex; align-items: baseline; gap: 6px;
+    margin-bottom: 4px; flex-wrap: wrap;
+  }
+  .answer-head .name { font-weight: 700; font-size: 13.5px; }
+  .answer-head .time { color: var(--muted); font-size: 11.5px; }
+  .answer-head .menu-btn {
+    margin-left: auto;
+    background: transparent; border: none;
+    color: var(--muted); font-size: 16px;
+    padding: 2px 6px; border-radius: 6px;
+  }
+  .answer-head .menu-btn:hover { background: var(--bg-2); color: var(--text); }
+
+  .answer-text {
+    font-size: 14.5px; line-height: 1.5;
+    white-space: pre-wrap; word-wrap: break-word;
+    margin-bottom: 8px;
+  }
+  .answer-img {
+    display: block; max-width: 100%;
+    border-radius: 10px; border: 1px solid var(--border);
+    margin-bottom: 8px; max-height: 300px; object-fit: cover;
+    cursor: zoom-in;
+  }
+
+  /* voice player */
+  .voice-player {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+  }
+  .voice-player .play-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--primary); border: none; color: #fff;
+    font-size: 14px; display: grid; place-items: center; flex-shrink: 0;
+  }
+  .voice-player .play-btn.playing { background: var(--danger); }
+  .voice-player .wave-bar {
+    flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .voice-player .wave-bar span {
+    display: block; height: 100%; width: 0%;
+    background: var(--primary); transition: width .1s linear;
+  }
+  .voice-player .dur { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+  .answer-actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+    margin-top: 4px;
+  }
+  .like-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    padding: 5px 12px;
+    font-size: 13px; font-weight: 600;
+    transition: all .15s;
+  }
+  .like-btn:hover { background: var(--bg-2); color: var(--text); }
+  .like-btn.liked { color: var(--heart); border-color: rgba(244,63,94,.4); background: rgba(244,63,94,.08); }
+  .like-btn .ic { font-size: 15px; }
+
+  /* empty */
+  .empty {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+  .empty .emoji { font-size: 46px; margin-bottom: 10px; }
+  .empty h3 { color: var(--text); font-size: 17px; margin-bottom: 6px; }
+
+  #sentinel { height: 40px; display: grid; place-items: center; }
+  .spinner {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--primary);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ============ SIGNED-OUT PILL (replaces composer) ============ */
+  .signin-composer {
+    flex: 0 0 auto;
+    background: rgba(18,26,43,.98);
+    border-top: 1px solid var(--border);
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+  .signin-composer button {
+    width: 100%;
+    padding: 13px;
+    background: var(--primary); color: #fff;
+    border: none; border-radius: 12px;
+    font-weight: 700; font-size: 14.5px;
+  }
+
+  /* ============ COMPOSER ============ */
+  .composer {
+    flex: 0 0 auto;
+    background: rgba(18,26,43,.98);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+  .composer-inner {
+    max-width: 640px; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .composer-preview {
+    display: none; position: relative;
+    padding: 8px; background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .composer-preview.show { display: block; }
+  .composer-preview img { max-width: 100%; max-height: 120px; border-radius: 8px; display: block; }
+  .composer-preview .remove {
+    position: absolute; top: 6px; right: 6px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(0,0,0,.7); color: #fff; border: none; font-size: 15px;
+  }
+  .composer-row {
+    display: flex; align-items: flex-end; gap: 8px;
+  }
+  .composer-input-wrap {
+    flex: 1; min-width: 0;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 6px 6px 14px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .composer-input-wrap:focus-within { border-color: var(--primary); }
+  .composer-input {
+    flex: 1; min-width: 0;
+    background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 15px; font-family: inherit;
+    padding: 8px 0; resize: none;
+    max-height: 100px; line-height: 1.4;
+  }
+  .emoji-btn, .attach-btn, .voice-btn {
+    background: transparent; border: none;
+    color: var(--muted); font-size: 20px;
+    width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .emoji-btn:hover, .attach-btn:hover, .voice-btn:hover { background: var(--bg-2); color: var(--text); }
+  .send-btn {
+    width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+    background: var(--primary); color: #fff; border: none;
+    display: grid; place-items: center; font-size: 18px;
+    transition: opacity .15s, transform .08s;
+  }
+  .send-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .send-btn:active:not(:disabled) { transform: scale(.94); }
+
+  .emoji-picker {
+    display: none;
+    background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px;
+    max-height: 140px; overflow-y: auto;
+  }
+  .emoji-picker.show {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 2px;
+  }
+  .emoji-picker button {
+    background: transparent; border: none;
+    font-size: 22px; padding: 4px; border-radius: 8px; width: 100%;
+  }
+  .emoji-picker button:hover { background: var(--card); }
+
+  .recording-bar {
+    display: none;
+    background: rgba(244,63,94,.1);
+    border: 1px solid rgba(244,63,94,.35);
+    border-radius: 12px;
+    padding: 10px 14px;
+    align-items: center; gap: 10px;
+    color: var(--text); font-size: 13.5px;
+  }
+  .recording-bar.show { display: flex; }
+  .recording-bar .rec-dot {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--danger);
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+  .recording-bar .rec-time { flex: 1; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .recording-bar .stop-btn {
+    background: var(--danger); color: #fff; border: none;
+    border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 13px;
+  }
+
+  /* ============ LIGHTBOX ============ */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,.92);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .lightbox.show { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 8px; }
+  .lightbox .close-lb {
+    position: absolute; top: 16px; right: 16px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(255,255,255,.15); color: #fff;
+    border: none; font-size: 22px;
+  }
+
+  /* ============ TOAST ============ */
+  .toast {
+    position: fixed; bottom: 130px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 10px 18px;
+    border-radius: 10px; font-size: 14px; z-index: 1000;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+    animation: toastIn .2s ease;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  /* ============ CONFIRM MODAL ============ */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,.6);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px;
+    width: 100%; max-width: 340px;
+    animation: fadeIn .2s ease;
+  }
+  .modal h3 { font-size: 16px; margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+  .modal .modal-actions { display: flex; gap: 8px; }
+  .modal button {
+    flex: 1; padding: 11px; border-radius: 10px;
+    font-weight: 700; font-size: 14px; border: 1px solid transparent;
+  }
+  .modal .btn-cancel { background: transparent; border-color: var(--border); color: var(--text); }
+  .modal .btn-danger { background: var(--danger); color: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <button class="back-btn" onclick="history.length > 1 ? history.back() : location.href='index.html'">←</button>
+    <div class="topbar-title">
+      Discussion Room
+      <small id="qMeta">Loading…</small>
+    </div>
+    <button class="icon-btn" id="shareBtn" title="Share">🔗</button>
+  </header>
+
+  <!-- ============ QUESTION BANNER ============ -->
+  <div class="q-banner" id="qBanner" onclick="location.href='question-detail.html?id=' + qid">
+    <div class="snippet" id="qSnippet">Loading question…</div>
+    <a class="view-q" id="viewQBtn" href="question-detail.html" onclick="event.stopPropagation()">View</a>
+  </div>
+
+  <!-- ============ ANSWERS SCROLL ============ -->
+  <div class="answers-scroll" id="answersScroll">
+    <div class="answers-list" id="answersList">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
+    <div id="sentinel"><div class="spinner" id="spinner" style="display:none"></div></div>
+  </div>
+
+  <!-- ============ COMPOSER (or signed-out pill) ============ -->
+  <div id="composerSlot"></div>
+
+</div>
+
+<!-- ============ LIGHTBOX ============ -->
+<div class="lightbox" id="lightbox">
+  <button class="close-lb" id="lightboxClose">×</button>
+  <img id="lightboxImg" alt="answer image" />
+</div>
+
+<!-- ============ CONFIRM MODAL ============ -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<!-- ============ SUPABASE ============ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   SUPABASE
+   ============================================================ */
+const SUPABASE_URL = "https://fnppstewlopdmxlqbfgy.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZucHBzdGV3bG9wZG14bHFiZmd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMDg2NDMsImV4cCI6MjExMTU4NDY0M30.iqSuvD-z9unSt7BVxTzrSjXRmRYfB2lXlkY5m9F_v6k";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true }
+});
+
+/* ============================================================
+   ELEMENTS
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const answersScroll = $("#answersScroll");
+const answersList   = $("#answersList");
+const sentinel      = $("#sentinel");
+const spinner       = $("#spinner");
+const composerSlot  = $("#composerSlot");
+const qMeta         = $("#qMeta");
+const qSnippet      = $("#qSnippet");
+const viewQBtn      = $("#viewQBtn");
+const shareBtn      = $("#shareBtn");
+const lightbox      = $("#lightbox");
+const lightboxImg   = $("#lightboxImg");
+const lightboxClose = $("#lightboxClose");
+const modalBackdrop = $("#modalBackdrop");
+const modalBox      = $("#modalBox");
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const qid = new URLSearchParams(location.search).get("q");
+let currentUser   = null;
+let currentProfile = null;
+let question      = null;
+let myLikedIds    = new Set();
+let page          = 0;
+const pageSize    = 20;
+let loading       = false;
+let reachedEnd    = false;
+const seenIds     = new Set();
+let observer      = null;
+let realtimeSub   = null;
+
+// Composer state
+let pendingFile   = null;
+let pendingPreviewUrl = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recStart = 0;
+let recTimer = null;
+let recordedBlob = null;
+let recordedMime = null;
+let sending = false;
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function escapeHtml(s) {
+  if (!s) return "";
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[c]));
+}
+function initials(n) {
+  if (!n) return "?";
+  const p = n.trim().split(/\s+/);
+  return ((p[0]?.[0]||"") + (p[1]?.[0]||"")).toUpperCase() || "?";
+}
+function timeAgo(iso) {
+  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s/60) + "m";
+  if (s < 86400) return Math.floor(s/3600) + "h";
+  if (s < 7*86400) return Math.floor(s/86400) + "d";
+  return new Date(iso).toLocaleDateString();
+}
+function fmtDur(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}`;
+}
+function toast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+function loginUrl() {
+  return `login.html?next=${encodeURIComponent(location.href)}`;
+}
+function gate() {
+  if (currentUser) return true;
+  toast("Sign in to answer");
+  setTimeout(() => { location.href = loginUrl(); }, 600);
+  return false;
+}
+function sessionId() {
+  let s = sessionStorage.getItem("ldt_sid");
+  if (!s) { s = crypto.randomUUID(); sessionStorage.setItem("ldt_sid", s); }
+  return s;
+}
+
+/* ============================================================
+   MISSING qid
+   ============================================================ */
+if (!qid) {
+  document.querySelector(".app").innerHTML = `
+    <div class="empty" style="padding-top:120px">
+      <div class="emoji">🤔</div>
+      <h3>No question selected</h3>
+      <p style="margin-top:10px"><a href="index.html" style="color:#93c5fd;font-weight:700">← Back to feed</a></p>
+    </div>`;
+}
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  currentUser = session?.user || null;
+  if (currentUser) {
+    const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
+    currentProfile = prof;
+    await loadMyLikes();
+  }
+}
+
+/* ============================================================
+   LOAD QUESTION
+   ============================================================ */
+async function loadQuestion() {
+  if (!qid) return;
+  const { data, error } = await sb
+    .from("questions")
+    .select(`
+      id, user_id, text_content, image_url, like_count, answer_count, view_count, created_at,
+      profiles:user_id ( full_name, avatar_url ),
+      classes:class_id ( name ),
+      subjects:subject_id ( name )
+    `)
+    .eq("id", qid)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (error || !data) {
+    qSnippet.textContent = "Question not found or removed.";
+    viewQBtn.style.display = "none";
+    return;
+  }
+  question = data;
+
+  const sc = data.classes?.name;
+  const sj = data.subjects?.name;
+  qMeta.textContent = [sc, sj].filter(Boolean).join(" · ") || "General";
+  const snip = data.text_content ? data.text_content.slice(0, 80) : "📷 Image question";
+  qSnippet.innerHTML = `<b>${escapeHtml(data.profiles?.full_name || "Anonymous")}</b> · ${escapeHtml(snip)}${(data.text_content||"").length > 80 ? "…" : ""}`;
+  viewQBtn.href = `question-detail.html?id=${qid}`;
+
+  // record view once per session
+  if (!sessionStorage.getItem("ldt_viewed_" + qid)) {
+    sessionStorage.setItem("ldt_viewed_" + qid, "1");
+    sb.rpc("record_view", { p_question_id: qid, p_dwell_ms: 0, p_session_id: sessionId() }).catch(()=>{});
+  }
+}
+
+/* ============================================================
+   MY LIKES
+   ============================================================ */
+async function loadMyLikes() {
+  if (!currentUser) return;
+  const { data } = await sb.from("answer_likes")
+    .select("answer_id").eq("user_id", currentUser.id);
+  myLikedIds = new Set((data || []).map(r => r.answer_id));
+}
+
+/* ============================================================
+   ANSWER CARD
+   ============================================================ */
+function answerCard(a) {
+  const name = a.profiles?.full_name || "Anonymous";
+  const av = a.profiles?.avatar_url
+    ? `<img src="${escapeHtml(a.profiles.avatar_url)}" alt="">`
+    : initials(name);
+  const liked = myLikedIds.has(a.id);
+  const isOwn = currentUser && a.user_id === currentUser.id;
+
+  let media = "";
+  if (a.image_url) {
+    media += `<img class="answer-img" src="${escapeHtml(a.image_url)}" loading="lazy" alt="answer image" data-lb="${escapeHtml(a.image_url)}">`;
+  }
+  if (a.voice_url) {
+    media += `
+      <div class="voice-player" data-src="${escapeHtml(a.voice_url)}">
+        <button class="play-btn" aria-label="play">▶</button>
+        <div class="wave-bar"><span></span></div>
+        <div class="dur">0:00</div>
+      </div>`;
+  }
+
+  return `
+    <div class="answer" data-id="${a.id}" data-user="${a.user_id || ''}">
+      <a href="profile.html?id=${a.user_id}" class="avatar">${av}</a>
+      <div class="answer-body">
+        <div class="answer-head">
+          <span class="name">${escapeHtml(name)}</span>
+          <span class="time">· ${timeAgo(a.created_at)}</span>
+          ${isOwn ? `<button class="menu-btn" data-del="${a.id}" aria-label="delete">⋯</button>` : ""}
+        </div>
+        ${a.text_content ? `<div class="answer-text">${escapeHtml(a.text_content)}</div>` : ""}
+        ${media}
+        <div class="answer-actions">
+          <button class="like-btn ${liked ? "liked" : ""}" data-id="${a.id}">
+            <span class="ic">${liked ? "♥" : "♡"}</span>
+            <span class="cnt">${a.like_count || 0}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================
+   LOAD ANSWERS (paged)
+   ============================================================ */
+async function loadMoreAnswers() {
+  if (loading || reachedEnd || !qid) return;
+  loading = true;
+  spinner.style.display = "grid";
+
+  const from = page * pageSize;
+  const to   = from + pageSize - 1;
+
+  const { data, error } = await sb
+    .from("answers")
+    .select(`
+      id, user_id, text_content, image_url, voice_url, like_count, created_at,
+      profiles:user_id ( full_name, avatar_url )
+    `)
+    .eq("question_id", qid)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: true })
+    .range(from, to);
+
+  if (error) {
+    console.error(error);
+    spinner.style.display = "none";
+    loading = false;
+    return;
+  }
+
+  const fresh = (data || []).filter(a => !seenIds.has(a.id));
+  fresh.forEach(a => seenIds.add(a.id));
+
+  if (fresh.length === 0) {
+    reachedEnd = true;
+    spinner.style.display = "none";
+    if (page === 0) renderEmpty();
+    loading = false;
+    return;
+  }
+
+  if (page === 0) answersList.innerHTML = "";
+  answersList.insertAdjacentHTML("beforeend", fresh.map(answerCard).join(""));
+
+  page++;
+  if (fresh.length < pageSize) reachedEnd = true;
+
+  spinner.style.display = "none";
+  loading = false;
+  if (!reachedEnd) armObserver();
+}
+
+function renderEmpty() {
+  answersList.innerHTML = `
+    <div class="empty">
+      <div class="emoji">💬</div>
+      <h3>No answers yet</h3>
+      <p>Be the first to help out.</p>
+    </div>`;
+}
+
+function armObserver() {
+  if (observer) observer.disconnect();
+  observer = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) loadMoreAnswers();
+  }, { root: answersScroll, rootMargin: "200px" });
+  observer.observe(sentinel);
+}
+
+/* ============================================================
+   REALTIME — new answers
+   ============================================================ */
+function subscribeRealtime() {
+  if (!qid) return;
+  realtimeSub = sb
+    .channel("answers-" + qid)
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "answers",
+      filter: `question_id=eq.${qid}`
+    }, async (payload) => {
+      const row = payload.new;
+      // Skip if it's ours (we already inserted it locally)
+      if (row.user_id === currentUser?.id) return;
+      // Skip if we've already rendered it
+      if (seenIds.has(row.id)) return;
+      seenIds.add(row.id);
+
+      // Fetch author profile
+      const { data: prof } = await sb.from("profiles")
+        .select("full_name, avatar_url").eq("id", row.user_id).maybeSingle();
+
+      const card = answerCard({ ...row, profiles: prof });
+      // Append
+      const firstEmpty = answersList.querySelector(".empty");
+      if (firstEmpty) answersList.innerHTML = "";
+      answersList.insertAdjacentHTML("beforeend", card);
+      const el = answersList.lastElementChild;
+      el.classList.add("realtime-new");
+      setTimeout(() => el.classList.remove("realtime-new"), 2000);
+      scrollToBottomIfNear();
+    })
+    .subscribe();
+}
+function unsubscribeRealtime() {
+  if (realtimeSub) { sb.removeChannel(realtimeSub); realtimeSub = null; }
+}
+
+/* ============================================================
+   SCROLL BEHAVIOUR
+   ============================================================ */
+let wasAtBottom = false;
+answersScroll.addEventListener("scroll", () => {
+  const gap = answersScroll.scrollHeight - answersScroll.scrollTop - answersScroll.clientHeight;
+  wasAtBottom = gap < 100;
+});
+function scrollToBottomIfNear() {
+  if (wasAtBottom) {
+    requestAnimationFrame(() => {
+      answersScroll.scrollTop = answersScroll.scrollHeight;
+    });
+  }
+}
+
+/* ============================================================
+   COMPOSER RENDER (auth-dependent)
+   ============================================================ */
+const EMOJIS = ["😀","😂","😍","😎","🤔","😢","😡","👍","👎","🙏","🔥","💯","❤️","💔","🎉","✅","❌","⚠️","📚","✏️","🧠","💡","🎯","⭐","🚀","😅","🤯","😴","🥳","😇","🤝","👏","💪","🌟","📝","🔬","🧪","📐","➗","✖️","➕","➖","🤓","🙌","✨"];
+
+function renderComposer() {
+  if (!currentUser) {
+    composerSlot.innerHTML = `
+      <div class="signin-composer">
+        <button id="signInToAnswer">💬 Sign in to answer</button>
+      </div>`;
+    $("#signInToAnswer").addEventListener("click", () => { location.href = loginUrl(); });
+    return;
+  }
+
+  composerSlot.innerHTML = `
+    <div class="composer">
+      <div class="composer-inner">
+        <div class="composer-preview" id="composerPreview">
+          <img id="composerPreviewImg" alt="preview" />
+          <button class="remove" id="removePreview" aria-label="remove">×</button>
+        </div>
+        <div class="recording-bar" id="recordingBar">
+          <div class="rec-dot"></div>
+          <div class="rec-time" id="recTime">0:00</div>
+          <button class="stop-btn" id="stopRecBtn">Stop & Send</button>
+        </div>
+        <div class="emoji-picker" id="emojiPicker"></div>
+        <div class="composer-row">
+          <div class="composer-input-wrap">
+            <textarea class="composer-input" id="inputText" rows="1" placeholder="Write your answer…"></textarea>
+            <button class="emoji-btn" id="emojiBtn" aria-label="emoji">😊</button>
+            <button class="attach-btn" id="attachBtn" aria-label="attach image">📎</button>
+            <button class="voice-btn" id="voiceBtn" aria-label="voice note">🎤</button>
+          </div>
+          <button class="send-btn" id="sendBtn" aria-label="send">➤</button>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" style="display:none" />
+      </div>
+    </div>`;
+  wireComposer();
+}
+
+function wireComposer() {
+  const inputText = $("#inputText");
+  const sendBtn = $("#sendBtn");
+  const emojiBtn = $("#emojiBtn");
+  const emojiPicker = $("#emojiPicker");
+  const attachBtn = $("#attachBtn");
+  const fileInput = $("#fileInput");
+  const voiceBtn = $("#voiceBtn");
+  const recordingBar = $("#recordingBar");
+  const recTime = $("#recTime");
+  const stopRecBtn = $("#stopRecBtn");
+  const composerPreview = $("#composerPreview");
+  const composerPreviewImg = $("#composerPreviewImg");
+  const removePreview = $("#removePreview");
+
+  function updateSendState() {
+    const hasText = inputText.value.trim().length > 0;
+    const hasImg  = !!pendingFile;
+    sendBtn.disabled = sending || !(hasText || hasImg);
+  }
+  inputText.addEventListener("input", () => {
+    inputText.style.height = "auto";
+    inputText.style.height = Math.min(inputText.scrollHeight, 100) + "px";
+    updateSendState();
+  });
+
+  emojiBtn.addEventListener("click", () => {
+    if (!emojiPicker.dataset.filled) {
+      emojiPicker.innerHTML = EMOJIS.map(e => `<button type="button">${e}</button>`).join("");
+      emojiPicker.dataset.filled = "1";
+      emojiPicker.addEventListener("click", e => {
+        const b = e.target.closest("button");
+        if (b) {
+          const start = inputText.selectionStart ?? inputText.value.length;
+          const end   = inputText.selectionEnd   ?? inputText.value.length;
+          inputText.value = inputText.value.slice(0, start) + b.textContent + inputText.value.slice(end);
+          inputText.focus();
+          inputText.selectionStart = inputText.selectionEnd = start + b.textContent.length;
+        }
+      });
+    }
+    emojiPicker.classList.toggle("show");
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#emojiPicker") && !e.target.closest("#emojiBtn")) {
+      emojiPicker.classList.remove("show");
+    }
+  });
+
+  attachBtn.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files[0];
+    if (!f) return;
+    if (!f.type.startsWith("image/")) { toast("Pick an image file"); return; }
+    if (f.size > 5 * 1024 * 1024)    { toast("Max 5MB"); return; }
+    pendingFile = f;
+    if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+    pendingPreviewUrl = URL.createObjectURL(f);
+    composerPreviewImg.src = pendingPreviewUrl;
+    composerPreview.classList.add("show");
+    updateSendState();
+  });
+  removePreview.addEventListener("click", () => {
+    pendingFile = null;
+    fileInput.value = "";
+    if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+    pendingPreviewUrl = null;
+    composerPreview.classList.remove("show");
+    updateSendState();
+  });
+
+  voiceBtn.addEventListener("click", async () => {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      stopRecording(); return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast("Recording not supported on this browser"); return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" :
+                   MediaRecorder.isTypeSupported("audio/mp4")  ? "audio/mp4"  : "";
+      mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      recordedMime = mediaRecorder.mimeType || "audio/webm";
+      recordedChunks = [];
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        try {
+          recordedBlob = new Blob(recordedChunks, { type: recordedMime });
+          if (!recordedBlob || recordedBlob.size < 800) {
+            toast("Recording too short");
+            return;
+          }
+          await submitAnswer({ voiceBlob: recordedBlob, voiceMime: recordedMime });
+        } finally {
+          recordedBlob = null;
+          recordedChunks = [];
+        }
+      };
+      mediaRecorder.start();
+      recStart = Date.now();
+      recordingBar.classList.add("show");
+      recTimer = setInterval(() => {
+        recTime.textContent = fmtDur((Date.now() - recStart) / 1000);
+      }, 500);
+      voiceBtn.style.color = "var(--danger)";
+    } catch {
+      toast("Mic permission denied");
+    }
+  });
+  stopRecBtn.addEventListener("click", () => {
+    if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
+  });
+
+  sendBtn.addEventListener("click", () => {
+    if (sendBtn.disabled) return;
+    submitAnswer({});
+  });
+
+  async function submitAnswer({ voiceBlob, voiceMime }) {
+    const text = inputText.value.trim();
+    const hasImg = !!pendingFile;
+    const hasVoice = !!voiceBlob;
+    if (!text && !hasImg && !hasVoice) return;
+    if (sending) return;
+    sending = true;
+
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = `<div class="spinner" style="width:16px;height:16px;border-width:2px;margin:0;border-color:rgba(255,255,255,.4);border-top-color:#fff"></div>`;
+
+    try {
+      let imageUrl = null, voiceUrl = null;
+
+      if (hasImg) {
+        const ext = pendingFile.name.split(".").pop().toLowerCase() || "jpg";
+        const path = `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+        const { error } = await sb.storage.from("answer-images").upload(path, pendingFile, {
+          contentType: pendingFile.type, upsert: false
+        });
+        if (error) throw new Error("Image upload failed: " + error.message);
+        const { data: pub } = sb.storage.from("answer-images").getPublicUrl(path);
+        imageUrl = pub.publicUrl;
+      }
+      if (hasVoice) {
+        const ext = voiceMime.includes("mp4") ? "m4a" : "webm";
+        const path = `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+        const { error } = await sb.storage.from("voice-notes").upload(path, voiceBlob, {
+          contentType: voiceMime, upsert: false
+        });
+        if (error) throw new Error("Voice upload failed: " + error.message);
+        const { data: pub } = sb.storage.from("voice-notes").getPublicUrl(path);
+        voiceUrl = pub.publicUrl;
+      }
+
+      const payload = {
+        question_id: qid,
+        user_id: currentUser.id,
+        text_content: text || null,
+        image_url: imageUrl,
+        voice_url: voiceUrl
+      };
+      const { data: inserted, error: insErr } = await sb.from("answers")
+        .insert(payload)
+        .select(`
+          id, user_id, text_content, image_url, voice_url, like_count, created_at,
+          profiles:user_id ( full_name, avatar_url )
+        `)
+        .single();
+      if (insErr) throw new Error(insErr.message);
+
+      // Clear composer
+      inputText.value = "";
+      inputText.style.height = "auto";
+      pendingFile = null;
+      fileInput.value = "";
+      if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+      pendingPreviewUrl = null;
+      composerPreview.classList.remove("show");
+
+      // Append locally (realtime will skip it since user_id matches)
+      const firstEmpty = answersList.querySelector(".empty");
+      if (firstEmpty) answersList.innerHTML = "";
+      answersList.insertAdjacentHTML("beforeend", answerCard(inserted));
+      seenIds.add(inserted.id);
+      requestAnimationFrame(() => {
+        answersScroll.scrollTop = answersScroll.scrollHeight;
+      });
+    } catch (e) {
+      console.error(e);
+      toast(e.message || "Failed to send");
+    } finally {
+      sendBtn.innerHTML = "➤";
+      sending = false;
+      updateSendState();
+      // Reset recording UI
+      clearInterval(recTimer);
+      recordingBar.classList.remove("show");
+      recTime.textContent = "0:00";
+      voiceBtn.style.color = "";
+    }
+  }
+
+  updateSendState();
+}
+
+/* ============================================================
+   LIKES
+   ============================================================ */
+answersList.addEventListener("click", async (e) => {
+  const likeBtn = e.target.closest(".like-btn");
+  if (likeBtn) {
+    e.preventDefault();
+    if (!gate()) return;
+    if (likeBtn.dataset.pending === "1") return;
+    likeBtn.dataset.pending = "1";
+
+    const id = likeBtn.dataset.id;
+    const liked = myLikedIds.has(id);
+    const cntEl = likeBtn.querySelector(".cnt");
+    const icEl  = likeBtn.querySelector(".ic");
+    const cur   = parseInt(cntEl.textContent, 10) || 0;
+
+    if (!liked) {
+      myLikedIds.add(id);
+      likeBtn.classList.add("liked");
+      icEl.textContent = "♥";
+      cntEl.textContent = cur + 1;
+    } else {
+      myLikedIds.delete(id);
+      likeBtn.classList.remove("liked");
+      icEl.textContent = "♡";
+      cntEl.textContent = Math.max(0, cur - 1);
+    }
+
+    try {
+      if (!liked) {
+        const { error } = await sb.from("answer_likes")
+          .insert({ answer_id: id, user_id: currentUser.id });
+        if (error && error.code !== "23505") throw error;
+      } else {
+        const { error } = await sb.from("answer_likes")
+          .delete().eq("answer_id", id).eq("user_id", currentUser.id);
+        if (error) throw error;
+      }
+    } catch {
+      // revert
+      if (!liked) {
+        myLikedIds.delete(id);
+        likeBtn.classList.remove("liked");
+        icEl.textContent = "♡";
+        cntEl.textContent = cur;
+      } else {
+        myLikedIds.add(id);
+        likeBtn.classList.add("liked");
+        icEl.textContent = "♥";
+        cntEl.textContent = cur;
+      }
+      toast("Couldn't update like");
+    } finally {
+      likeBtn.dataset.pending = "0";
+    }
+    return;
+  }
+
+  // Play voice
+  const playBtn = e.target.closest(".play-btn");
+  if (playBtn) { toggleVoice(playBtn.closest(".voice-player")); return; }
+
+  // Image lightbox
+  const img = e.target.closest(".answer-img");
+  if (img) { openLightbox(img.dataset.lb || img.src); return; }
+
+  // Delete own answer
+  const del = e.target.closest(".menu-btn");
+  if (del) {
+    confirmDeleteAnswer(del.dataset.del);
+    return;
+  }
+});
+
+/* ============================================================
+   VOICE PLAYER
+   ============================================================ */
+function toggleVoice(playerEl) {
+  const src   = playerEl.dataset.src;
+  const btn   = playerEl.querySelector(".play-btn");
+  const bar   = playerEl.querySelector(".wave-bar span");
+  const durEl = playerEl.querySelector(".dur");
+
+  let audio = playerEl._audio;
+  if (!audio) {
+    audio = new Audio(src);
+    playerEl._audio = audio;
+    audio.addEventListener("timeupdate", () => {
+      if (audio.duration && isFinite(audio.duration)) {
+        bar.style.width = (audio.currentTime / audio.duration) * 100 + "%";
+        durEl.textContent = fmtDur(audio.duration - audio.currentTime);
+      }
+    });
+    audio.addEventListener("loadedmetadata", () => {
+      if (isFinite(audio.duration)) durEl.textContent = fmtDur(audio.duration);
+    });
+    audio.addEventListener("ended", () => {
+      btn.textContent = "▶";
+      btn.classList.remove("playing");
+      bar.style.width = "0%";
+      audio.currentTime = 0;
+    });
+  }
+
+  document.querySelectorAll(".voice-player").forEach(p => {
+    if (p !== playerEl && p._audio && !p._audio.paused) {
+      p._audio.pause();
+      p.querySelector(".play-btn").textContent = "▶";
+      p.querySelector(".play-btn").classList.remove("playing");
+    }
+  });
+
+  if (audio.paused) {
+    audio.play();
+    btn.textContent = "⏸";
+    btn.classList.add("playing");
+  } else {
+    audio.pause();
+    btn.textContent = "▶";
+    btn.classList.remove("playing");
+  }
+}
+
+/* ============================================================
+   DELETE OWN ANSWER (soft delete)
+   ============================================================ */
+function confirmDeleteAnswer(id) {
+  modalBox.innerHTML = `
+    <h3>Delete this answer?</h3>
+    <p>This will remove the answer for everyone. This cannot be undone from your side.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="mCancel">Cancel</button>
+      <button class="btn-danger" id="mDelete">Delete</button>
+    </div>`;
+  modalBackdrop.classList.add("show");
+  $("#mCancel").onclick = () => modalBackdrop.classList.remove("show");
+  $("#mDelete").onclick = async () => {
+    modalBackdrop.classList.remove("show");
+    const { error } = await sb.from("answers")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", id).eq("user_id", currentUser.id);
+    if (error) { toast("Delete failed"); return; }
+    const el = answersList.querySelector(`.answer[data-id="${id}"]`);
+    if (el) el.remove();
+    toast("Answer deleted");
+  };
+}
+modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) modalBackdrop.classList.remove("show"); });
+
+/* ============================================================
+   LIGHTBOX
+   ============================================================ */
+function openLightbox(url) {
+  lightboxImg.src = url;
+  lightbox.classList.add("show");
+}
+lightboxClose.addEventListener("click", () => lightbox.classList.remove("show"));
+lightbox.addEventListener("click", e => { if (e.target === lightbox) lightbox.classList.remove("show"); });
+
+/* ============================================================
+   SHARE
+   ============================================================ */
+shareBtn.addEventListener("click", async () => {
+  const url = `${location.origin}/question-detail.html?id=${qid}`;
+  const text = question?.text_content?.slice(0, 100) || "Join the discussion";
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Lets Discuss Together", text, url });
+      sb.rpc("record_share", { p_question_id: qid, p_platform: "native" }).catch(()=>{});
+      return;
+    } catch {}
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("Link copied");
+    sb.rpc("record_share", { p_question_id: qid, p_platform: "copy" }).catch(()=>{});
+  } catch {
+    prompt("Copy link:", url);
+  }
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot() {
+  if (!qid) return;
+  try {
+    await initAuth();
+    renderComposer();
+    await loadQuestion();
+    await loadMoreAnswers();
+    subscribeRealtime();
+  } catch (e) {
+    console.error("boot", e);
+  }
+})();
+
+window.addEventListener("pagehide", unsubscribeRealtime);
+</script>
+</body>
+</html>

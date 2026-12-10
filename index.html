@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<title>Lets Discuss Together — Feed</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0b1220; --bg-2: #121a2b; --card: #172236;
+    --primary: #3b82f6; --primary-2: #2563eb;
+    --text: #e6edf7; --muted: #93a4bd; --border: #22304a;
+    --danger: #ef4444; --success: #10b981; --heart: #f43f5e; --save: #f59e0b;
+  }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 76px;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ============ TOP BAR ============ */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,18,32,.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+  }
+  .topbar-row1 {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand-mini {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 800; font-size: 16px; letter-spacing: -.3px;
+    min-width: 0;
+  }
+  .brand-mini .dot {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--primary), #8b5cf6);
+    display: grid; place-items: center; font-size: 16px; flex-shrink: 0;
+  }
+  .brand-mini span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    color: var(--text); display: grid; place-items: center;
+    font-size: 16px;
+  }
+  .icon-btn:hover { background: var(--card); }
+  .signin-btn {
+    padding: 8px 14px; border-radius: 10px;
+    background: var(--primary); color: #fff;
+    font-weight: 700; font-size: 13px; border: none;
+    white-space: nowrap;
+  }
+
+  /* ============ TABS ============ */
+  .tabs {
+    display: flex; gap: 6px; margin-top: 10px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 0 0 auto;
+    padding: 9px 16px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 13.5px; font-weight: 700;
+    white-space: nowrap;
+    transition: all .15s;
+  }
+  .tab-btn.active {
+    background: var(--primary); border-color: var(--primary); color: #fff;
+  }
+  .tab-btn.locked { opacity: .75; }
+
+  /* ============ FILTERS ============ */
+  .filters {
+    display: flex; gap: 8px; margin-top: 8px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex: 0 0 auto;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text); font-size: 13px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .filter-chip.active { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.4); color: #93c5fd; }
+  .filter-chip::after { content: "▾"; font-size: 10px; opacity: .7; }
+
+  /* ============ BANNER ============ */
+  .banner {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(59,130,246,.1);
+    border: 1px solid rgba(59,130,246,.3);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin: 10px 12px 0;
+    font-size: 13px; color: #93c5fd;
+  }
+  .banner b { color: #fff; }
+  .banner button {
+    margin-left: auto; background: var(--primary); color: #fff;
+    border: none; border-radius: 8px;
+    padding: 6px 12px; font-size: 12.5px; font-weight: 700;
+  }
+
+  /* ============ NEW POSTS PILL ============ */
+  .new-pill {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+    background: var(--primary); color: #fff;
+    padding: 8px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 700;
+    box-shadow: 0 8px 20px rgba(59,130,246,.5);
+    z-index: 80;
+    border: none; cursor: pointer;
+    display: none;
+    animation: pillIn .25s ease;
+  }
+  .new-pill.show { display: block; }
+  @keyframes pillIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  /* ============ FEED ============ */
+  .feed-wrap { max-width: 640px; margin: 0 auto; padding: 12px 12px 40px; }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--bg-2) 0%, var(--card) 50%, var(--bg-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 14px; height: 150px; margin-bottom: 12px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+
+  .post {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: border-color .15s, transform .08s;
+    animation: fadeIn .25s ease;
+  }
+  .post:hover { border-color: #2c3e5c; }
+  .post:active { transform: scale(.995); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .post-head {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: grid; place-items: center;
+    font-weight: 800; color: #fff; font-size: 15px;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .meta { flex: 1; min-width: 0; }
+  .meta .name { font-weight: 700; font-size: 14.5px; }
+  .meta .sub { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .meta .sub .dot { margin: 0 5px; opacity: .6; }
+
+  .post-text {
+    font-size: 15px; line-height: 1.5;
+    margin-bottom: 10px;
+    white-space: pre-wrap; word-wrap: break-word;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+  }
+  .post-img {
+    display: block; width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+    max-height: 420px;
+    object-fit: cover;
+    background: var(--bg-2);
+  }
+
+  .post-actions {
+    display: flex; gap: 6px;
+    padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .action-btn {
+    flex: 1;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 8px 10px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text); font-size: 12.5px; font-weight: 600;
+    transition: background .15s, color .15s;
+    min-width: 0;
+  }
+  .action-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .action-btn:hover { background: var(--card); }
+  .action-btn.liked { color: var(--heart); border-color: rgba(244,63,94,.4); background: rgba(244,63,94,.08); }
+  .action-btn.saved { color: var(--save); border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.08); }
+  .action-btn.primary { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.4); color: #93c5fd; }
+  .action-btn.primary:hover { background: rgba(59,130,246,.25); }
+  .action-btn .ic { font-size: 14px; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+  .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+  .empty-state h3 { color: var(--text); font-size: 18px; margin-bottom: 6px; }
+  .empty-state p { font-size: 14px; }
+
+  #sentinel { height: 40px; display: grid; place-items: center; }
+  .spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--primary);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ============ BOTTOM TAB ============ */
+  .bottom-tab {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: rgba(18,26,43,.98);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    display: flex; justify-content: space-around; align-items: center;
+    max-width: 640px; margin: 0 auto;
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    flex: 1; padding: 6px 0; color: var(--muted); font-size: 11px; font-weight: 600;
+  }
+  .tab .ic { font-size: 22px; line-height: 1; }
+  .tab.active { color: var(--primary); }
+  .tab.plus-btn { flex: 0 0 auto; }
+  .tab.plus-btn .ic {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary), #8b5cf6);
+    color: #fff; display: grid; place-items: center;
+    font-size: 26px; font-weight: 300;
+    box-shadow: 0 8px 20px rgba(59,130,246,.4);
+    margin-top: -12px;
+  }
+
+  /* ============ MODAL ============ */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,.65);
+    display: none; align-items: flex-end;
+    padding: 12px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 18px 18px 16px 16px;
+    width: 100%; max-width: 500px; margin: 0 auto;
+    padding: 16px;
+    max-height: 70vh; overflow-y: auto;
+    animation: slideUp .25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .modal h3 {
+    font-size: 16px; margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal h3 button { background: none; border: none; color: var(--muted); font-size: 22px; line-height: 1; }
+  .modal-list { display: flex; flex-direction: column; gap: 4px; }
+  .modal-item {
+    padding: 12px 14px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); text-align: left; font-size: 14.5px; font-weight: 600;
+  }
+  .modal-item:hover { background: var(--bg); }
+  .modal-item.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  /* ============ INSTALL POPUP ============ */
+  .install-popup {
+    position: fixed; left: 12px; right: 12px; bottom: 86px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px 14px;
+    display: none; gap: 12px; align-items: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,.5);
+    z-index: 999; animation: slideUp .3s ease;
+  }
+  .install-popup.show { display: flex; }
+  .install-popup .app-ic {
+    width: 40px; height: 40px; flex: 0 0 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary), #8b5cf6);
+    display: grid; place-items: center; font-size: 20px;
+  }
+  .install-popup .txt { flex: 1; min-width: 0; }
+  .install-popup .txt strong { font-size: 13.5px; display: block; }
+  .install-popup .txt span { font-size: 12px; color: var(--muted); }
+  .install-popup button.install {
+    background: var(--primary); color: #fff; border: none;
+    border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 12.5px;
+  }
+  .install-popup button.close {
+    background: transparent; color: var(--muted);
+    padding: 4px 6px; font-size: 18px; border: none;
+  }
+
+  /* ============ TOAST ============ */
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 10px 18px;
+    border-radius: 10px; font-size: 14px; z-index: 1000;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+    animation: toastIn .2s ease;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+</style>
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<header class="topbar">
+  <div class="topbar-row1">
+    <a href="index.html" class="brand-mini">
+      <div class="dot">💬</div>
+      <span>Lets Discuss Together</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="refreshBtn" title="Refresh">⟳</button>
+      <button class="signin-btn" id="authBtn" style="display:none">Sign In</button>
+      <a class="icon-btn" id="profileBtn" href="profile.html" style="display:none" title="Profile">👤</a>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="foryou">For You</button>
+    <button class="tab-btn" data-tab="following" id="tabFollowing">Following 🔒</button>
+  </div>
+
+  <div class="filters">
+    <button class="filter-chip" id="chipClass">Class: All</button>
+    <button class="filter-chip" id="chipSubject">Subject: All</button>
+  </div>
+</header>
+
+<!-- Signed-out nudge -->
+<div class="banner" id="signinBanner" style="display:none">
+  <span><b>Sign in</b> to like, save & answer questions.</span>
+  <button id="bannerSignIn">Sign In</button>
+</div>
+
+<!-- ============ NEW POSTS PILL ============ -->
+<button class="new-pill" id="newPill">↑ New questions</button>
+
+<!-- ============ FEED ============ -->
+<main class="feed-wrap" id="feed">
+  <div class="skeleton"></div>
+  <div class="skeleton"></div>
+  <div class="skeleton"></div>
+</main>
+<div id="sentinel"><div class="spinner" id="spinner" style="display:none"></div></div>
+
+<!-- ============ BOTTOM TAB ============ -->
+<nav class="bottom-tab">
+  <a href="index.html" class="tab active"><span class="ic">🏠</span><span>Home</span></a>
+  <a href="papers.html" class="tab"><span class="ic">📚</span><span>Papers</span></a>
+  <a href="add-question.html" class="tab plus-btn" aria-label="Add question"><span class="ic">＋</span></a>
+  <a href="profile.html" class="tab"><span class="ic">👤</span><span>Profile</span></a>
+</nav>
+
+<!-- ============ FILTER MODAL ============ -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<!-- ============ INSTALL POPUP ============ -->
+<div class="install-popup" id="installPopup">
+  <div class="app-ic">💬</div>
+  <div class="txt">
+    <strong>Add to Home Screen</strong>
+    <span id="installHint">Quick access to discussions</span>
+  </div>
+  <button class="install" id="installBtn">Install</button>
+  <button class="close" id="installClose" aria-label="close">×</button>
+</div>
+
+<!-- ============ SUPABASE ============ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   SUPABASE
+   ============================================================ */
+const SUPABASE_URL = "https://fnppstewlopdmxlqbfgy.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZucHBzdGV3bG9wZG14bHFiZmd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMDg2NDMsImV4cCI6MjExMTU4NDY0M30.iqSuvD-z9unSt7BVxTzrSjXRmRYfB2lXlkY5m9F_v6k";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true }
+});
+
+/* ============================================================
+   ELEMENTS
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const feed         = $("#feed");
+const spinner      = $("#spinner");
+const sentinel     = $("#sentinel");
+const authBtn      = $("#authBtn");
+const profileBtn   = $("#profileBtn");
+const banner       = $("#signinBanner");
+const bannerSignIn = $("#bannerSignIn");
+const newPill      = $("#newPill");
+const backdrop     = $("#modalBackdrop");
+const modalBox     = $("#modalBox");
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const LS_CLASS   = "ldt_class";
+const LS_SUBJECT = "ldt_subject";
+
+const state = {
+  currentUser: null,
+  tab: "foryou",                // "foryou" | "following"
+  filterClassId:   null,
+  filterSubjectId: null,
+  classes: [],
+  subjects: [],
+  page: 0,
+  pageSize: 10,
+  loading: false,
+  reachedEnd: false,
+  seenIds: new Set(),
+  cards: new Map(),             // id -> { el, enteredAt, observer }
+  allText: new Map(),           // id -> text_content (for share)
+  myLikes: new Set(),
+  mySaves: new Set(),
+  realtimeChannel: null,
+  pendingNewCount: 0,
+};
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function escapeHtml(s) {
+  if (!s) return "";
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[c]));
+}
+function initials(n) {
+  if (!n) return "?";
+  const p = n.trim().split(/\s+/);
+  return ((p[0]?.[0]||"") + (p[1]?.[0]||"")).toUpperCase() || "?";
+}
+function timeAgo(iso) {
+  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s/60) + "m ago";
+  if (s < 86400) return Math.floor(s/3600) + "h ago";
+  if (s < 7*86400) return Math.floor(s/86400) + "d ago";
+  return new Date(iso).toLocaleDateString();
+}
+function toast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+function loginUrl() {
+  const next = encodeURIComponent(location.href);
+  return `login.html?next=${next}`;
+}
+function gate(actionLabel) {
+  // Redirect if not signed in; returns false if user should not proceed
+  if (state.currentUser) return true;
+  toast(`Sign in to ${actionLabel}`);
+  setTimeout(() => { location.href = loginUrl(); }, 700);
+  return false;
+}
+function sessionId() {
+  let sid = sessionStorage.getItem("ldt_sid");
+  if (!sid) {
+    sid = crypto.randomUUID();
+    sessionStorage.setItem("ldt_sid", sid);
+  }
+  return sid;
+}
+
+/* ============================================================
+   AUTH (non-blocking)
+   ============================================================ */
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  state.currentUser = session?.user || null;
+
+  authBtn.style.display      = state.currentUser ? "none" : "inline-block";
+  profileBtn.style.display   = state.currentUser ? "grid" : "none";
+  banner.style.display       = state.currentUser ? "none" : "flex";
+  $("#tabFollowing").classList.toggle("locked", !state.currentUser);
+
+  if (state.currentUser) {
+    // load likes + saves so heart/save buttons reflect state
+    const [likes, saves] = await Promise.all([
+      sb.from("question_likes").select("question_id").eq("user_id", state.currentUser.id),
+      sb.from("saved_questions").select("question_id").eq("user_id", state.currentUser.id)
+    ]);
+    (likes.data || []).forEach(r => state.myLikes.add(r.question_id));
+    (saves.data || []).forEach(r => state.mySaves.add(r.question_id));
+  }
+}
+
+/* ============================================================
+   LOAD CLASSES + SUBJECTS
+   ============================================================ */
+async function loadFilters() {
+  const [c, s] = await Promise.all([
+    sb.from("classes").select("id,name").order("name"),
+    sb.from("subjects").select("id,name").order("name")
+  ]);
+  state.classes  = c.data || [];
+  state.subjects = s.data || [];
+
+  // Restore from localStorage (works logged-out)
+  const savedClass   = localStorage.getItem(LS_CLASS);
+  const savedSubject = localStorage.getItem(LS_SUBJECT);
+  if (savedClass   && savedClass   !== "all") state.filterClassId   = savedClass;
+  if (savedSubject && savedSubject !== "all") state.filterSubjectId = savedSubject;
+
+  syncFilterChip("class");
+  syncFilterChip("subject");
+}
+
+/* ============================================================
+   FETCH PAGE
+   ============================================================ */
+async function loadPage() {
+  if (state.loading || state.reachedEnd) return;
+  if (state.tab === "following" && !state.currentUser) {
+    state.reachedEnd = true;
+    renderEmpty("Sign in to see questions from people you follow.",
+                "Sign In", loginUrl());
+    spinner.style.display = "none";
+    return;
+  }
+  state.loading = true;
+  spinner.style.display = "grid";
+
+  const rpc = state.tab === "following" ? "feed_following" : "feed_for_you";
+  const args = {
+    p_user_id:    state.currentUser?.id || null,
+    p_class_id:   state.filterClassId,
+    p_subject_id: state.filterSubjectId,
+    p_limit:      state.pageSize,
+    p_offset:     state.page * state.pageSize
+  };
+
+  const { data, error } = await sb.rpc(rpc, args);
+
+  if (error) {
+    console.error("feed error", error);
+    spinner.style.display = "none";
+    state.loading = false;
+    return;
+  }
+
+  const fresh = (data || []).filter(q => !state.seenIds.has(q.id));
+  fresh.forEach(q => state.seenIds.add(q.id));
+
+  if (fresh.length === 0) {
+    state.reachedEnd = true;
+    spinner.style.display = "none";
+    if (state.page === 0) {
+      renderEmpty(
+        state.tab === "following"
+          ? "No posts from people you follow yet. Explore the For You tab!"
+          : "No questions yet. Be the first to ask!",
+        null
+      );
+    }
+    state.loading = false;
+    return;
+  }
+
+  if (state.page === 0) feed.innerHTML = "";
+
+  // Need profile info for each question — fetch profiles for the author ids
+  const userIds = [...new Set(fresh.map(q => q.user_id).filter(Boolean))];
+  let profileMap = {};
+  if (userIds.length) {
+    const { data: profs } = await sb
+      .from("profiles")
+      .select("id, full_name, avatar_url")
+      .in("id", userIds);
+    (profs || []).forEach(p => profileMap[p.id] = p);
+  }
+
+  // Need class/subject names
+  const classMap   = Object.fromEntries(state.classes.map(c => [c.id, c.name]));
+  const subjectMap = Object.fromEntries(state.subjects.map(s => [s.id, s.name]));
+
+  fresh.forEach(q => {
+    q._profile = profileMap[q.user_id] || { full_name: "Anonymous", avatar_url: null };
+    q._className   = classMap[q.class_id]   || null;
+    q._subjectName = subjectMap[q.subject_id] || null;
+    feed.insertAdjacentHTML("beforeend", postCard(q));
+    state.allText.set(q.id, q.text_content || "");
+    // set up dwell observation for this new card
+    observeCard(q.id);
+  });
+
+  state.page++;
+  if (fresh.length < state.pageSize) state.reachedEnd = true;
+
+  spinner.style.display = "none";
+  state.loading = false;
+  if (!state.reachedEnd) armSentinel();
+}
+
+/* ============================================================
+   CARD HTML
+   ============================================================ */
+function postCard(q) {
+  const name = q._profile.full_name || "Anonymous";
+  const avatar = q._profile.avatar_url
+    ? `<img src="${escapeHtml(q._profile.avatar_url)}" alt="">`
+    : initials(name);
+
+  const metaBits = [];
+  if (q._className)   metaBits.push(q._className);
+  if (q._subjectName) metaBits.push(q._subjectName);
+  const meta = metaBits.join(" · ") || "General";
+
+  const liked = state.myLikes.has(q.id);
+  const saved = state.mySaves.has(q.id);
+
+  return `
+    <article class="post" data-id="${q.id}" data-user="${q.user_id || ''}">
+      <div class="post-head">
+        <a href="profile.html?id=${q.user_id || ''}" class="avatar" onclick="event.stopPropagation()">${avatar}</a>
+        <div class="meta">
+          <div class="name">${escapeHtml(name)}</div>
+          <div class="sub">${escapeHtml(meta)} <span class="dot">·</span> ${timeAgo(q.created_at)}</div>
+        </div>
+      </div>
+      ${q.text_content ? `<div class="post-text">${escapeHtml(q.text_content)}</div>` : ""}
+      ${q.image_url   ? `<img class="post-img" src="${escapeHtml(q.image_url)}" alt="question image" loading="lazy">` : ""}
+      <div class="post-actions" onclick="event.stopPropagation()">
+        <button class="action-btn share" data-id="${q.id}">
+          <span class="ic">🔗</span><span>Share</span>
+        </button>
+        <button class="action-btn like ${liked ? 'liked' : ''}" data-id="${q.id}">
+          <span class="ic">${liked ? '♥' : '♡'}</span><span class="cnt">${q.like_count || 0}</span>
+        </button>
+        <button class="action-btn save ${saved ? 'saved' : ''}" data-id="${q.id}">
+          <span class="ic">${saved ? '🔖' : '📑'}</span><span>Save</span>
+        </button>
+        <a class="action-btn primary discuss" href="discussion-room.html?q=${q.id}" onclick="event.stopPropagation()">
+          <span class="ic">💬</span><span>${q.answer_count || 0}</span>
+        </a>
+      </div>
+    </article>
+  `;
+}
+
+/* ============================================================
+   EMPTY / ERROR STATES
+   ============================================================ */
+function renderEmpty(msg, ctaText, ctaHref) {
+  feed.innerHTML = `
+    <div class="empty-state">
+      <div class="emoji">🌱</div>
+      <h3>${escapeHtml(msg)}</h3>
+      ${ctaText ? `<p style="margin-top:14px"><a href="${ctaHref}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:var(--primary);color:#fff;font-weight:700;font-size:14px">${escapeHtml(ctaText)}</a></p>` : ""}
+    </div>
+  `;
+}
+
+/* ============================================================
+   SENTINEL — infinite scroll
+   ============================================================ */
+function armSentinel() {
+  const io = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) {
+      io.disconnect();
+      loadPage();
+    }
+  }, { rootMargin: "400px" });
+  io.observe(sentinel);
+}
+
+/* ============================================================
+   DWELL TRACKING — one observer per card
+   ============================================================ */
+function observeCard(qid) {
+  const el = feed.querySelector(`.post[data-id="${qid}"]`);
+  if (!el || state.cards.has(qid)) return;
+
+  const entry = { el, enteredAt: 0, observer: null };
+  state.cards.set(qid, entry);
+
+  entry.observer = new IntersectionObserver((entries) => {
+    const e = entries[0];
+    if (e.isIntersecting) {
+      entry.enteredAt = Date.now();
+    } else if (entry.enteredAt > 0) {
+      const dwell = Date.now() - entry.enteredAt;
+      entry.enteredAt = 0;
+      if (dwell > 400 && dwell < 10 * 60 * 1000) {
+        // fire-and-forget; only once per session per question
+        const key = "ldt_viewed_" + qid;
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, "1");
+          sb.rpc("record_view", {
+            p_question_id: qid,
+            p_dwell_ms: Math.round(dwell),
+            p_session_id: sessionId()
+          }).catch(() => {});
+        }
+      }
+    }
+  }, { threshold: 0.4 });
+  entry.observer.observe(el);
+}
+
+function flushDwellOnUnload() {
+  // Best-effort flush of cards currently visible
+  state.cards.forEach((entry, qid) => {
+    if (entry.enteredAt > 0) {
+      const dwell = Date.now() - entry.enteredAt;
+      if (dwell > 400) {
+        const key = "ldt_viewed_" + qid;
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, "1");
+          navigator.sendBeacon?.(
+            `${SUPABASE_URL}/rest/v1/rpc/record_view`,
+            new Blob([JSON.stringify({
+              p_question_id: qid, p_dwell_ms: Math.round(dwell), p_session_id: sessionId()
+            })], { type: "application/json" })
+          );
+        }
+      }
+    }
+  });
+}
+window.addEventListener("pagehide", flushDwellOnUnload);
+
+/* ============================================================
+   CARD BODY → OPEN DETAIL
+   ============================================================ */
+feed.addEventListener("click", (e) => {
+  const card = e.target.closest(".post");
+  if (!card) return;
+  // Ignore action buttons (they stopPropagation anyway, but be safe)
+  if (e.target.closest(".post-actions")) return;
+  location.href = `question-detail.html?id=${card.dataset.id}`;
+});
+
+/* ============================================================
+   SHARE
+   ============================================================ */
+feed.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".action-btn.share");
+  if (!btn) return;
+  e.stopPropagation();
+  const id = btn.dataset.id;
+  const url  = `${location.origin}/question-detail.html?id=${id}`;
+  const text = (state.allText.get(id) || "Check out this question").slice(0, 100);
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Lets Discuss Together", text, url });
+      sb.rpc("record_share", { p_question_id: id, p_platform: "native" }).catch(() => {});
+      return;
+    } catch {}
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("Link copied");
+    sb.rpc("record_share", { p_question_id: id, p_platform: "copy" }).catch(() => {});
+  } catch {
+    prompt("Copy link:", url);
+  }
+});
+
+/* ============================================================
+   LIKE
+   ============================================================ */
+feed.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".action-btn.like");
+  if (!btn) return;
+  e.stopPropagation();
+  if (!gate("like questions")) return;
+  if (btn.dataset.pending === "1") return;
+  btn.dataset.pending = "1";
+
+  const id = btn.dataset.id;
+  const liked = state.myLikes.has(id);
+  const cntEl = btn.querySelector(".cnt");
+  const icEl  = btn.querySelector(".ic");
+  const current = parseInt(cntEl.textContent, 10) || 0;
+
+  // Optimistic
+  if (!liked) {
+    state.myLikes.add(id);
+    btn.classList.add("liked");
+    icEl.textContent = "♥";
+    cntEl.textContent = current + 1;
+  } else {
+    state.myLikes.delete(id);
+    btn.classList.remove("liked");
+    icEl.textContent = "♡";
+    cntEl.textContent = Math.max(0, current - 1);
+  }
+
+  try {
+    if (!liked) {
+      const { error } = await sb.from("question_likes")
+        .insert({ question_id: id, user_id: state.currentUser.id });
+      if (error && error.code !== "23505") throw error;
+    } else {
+      const { error } = await sb.from("question_likes")
+        .delete().eq("question_id", id).eq("user_id", state.currentUser.id);
+      if (error) throw error;
+    }
+  } catch (err) {
+    // Revert
+    if (!liked) {
+      state.myLikes.delete(id);
+      btn.classList.remove("liked");
+      icEl.textContent = "♡";
+      cntEl.textContent = current;
+    } else {
+      state.myLikes.add(id);
+      btn.classList.add("liked");
+      icEl.textContent = "♥";
+      cntEl.textContent = current;
+    }
+    toast("Couldn't update like");
+  } finally {
+    btn.dataset.pending = "0";
+  }
+});
+
+/* ============================================================
+   SAVE
+   ============================================================ */
+feed.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".action-btn.save");
+  if (!btn) return;
+  e.stopPropagation();
+  if (!gate("save questions")) return;
+  if (btn.dataset.pending === "1") return;
+  btn.dataset.pending = "1";
+
+  const id = btn.dataset.id;
+  const saved = state.mySaves.has(id);
+  const icEl = btn.querySelector(".ic");
+
+  if (!saved) {
+    state.mySaves.add(id);
+    btn.classList.add("saved");
+    icEl.textContent = "🔖";
+  } else {
+    state.mySaves.delete(id);
+    btn.classList.remove("saved");
+    icEl.textContent = "📑";
+  }
+
+  try {
+    if (!saved) {
+      const { error } = await sb.from("saved_questions")
+        .insert({ question_id: id, user_id: state.currentUser.id });
+      if (error && error.code !== "23505") throw error;
+      toast("Saved to your profile");
+    } else {
+      const { error } = await sb.from("saved_questions")
+        .delete().eq("question_id", id).eq("user_id", state.currentUser.id);
+      if (error) throw error;
+      toast("Removed from saved");
+    }
+  } catch (err) {
+    if (!saved) {
+      state.mySaves.delete(id);
+      btn.classList.remove("saved");
+      icEl.textContent = "📑";
+    } else {
+      state.mySaves.add(id);
+      btn.classList.add("saved");
+      icEl.textContent = "🔖";
+    }
+    toast("Couldn't update saved");
+  } finally {
+    btn.dataset.pending = "0";
+  }
+});
+
+/* ============================================================
+   TABS
+   ============================================================ */
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const tab = btn.dataset.tab;
+    if (tab === "following" && !state.currentUser) {
+      toast("Sign in to see followed users");
+      setTimeout(() => { location.href = loginUrl(); }, 700);
+      return;
+    }
+    if (tab === state.tab) return;
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+    state.tab = tab;
+    resetAndReload();
+  });
+});
+
+/* ============================================================
+   FILTERS
+   ============================================================ */
+$("#chipClass").addEventListener("click",   () => openFilterModal("class"));
+$("#chipSubject").addEventListener("click", () => openFilterModal("subject"));
+
+function openFilterModal(type) {
+  const isClass = type === "class";
+  const list = isClass ? state.classes : state.subjects;
+  const currentId = isClass ? state.filterClassId : state.filterSubjectId;
+
+  modalBox.innerHTML = `
+    <h3>${isClass ? "Filter by Class" : "Filter by Subject"}
+      <button id="mClose">×</button>
+    </h3>
+    <div class="modal-list">
+      <button class="modal-item ${!currentId ? "active" : ""}" data-id="all">All</button>
+      ${list.map(item => `
+        <button class="modal-item ${currentId === item.id ? "active" : ""}" data-id="${item.id}">
+          ${escapeHtml(item.name)}
+        </button>
+      `).join("")}
+    </div>
+  `;
+  backdrop.classList.add("show");
+
+  modalBox.querySelector("#mClose").onclick = closeModal;
+  modalBox.querySelectorAll(".modal-item").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.id === "all" ? null : btn.dataset.id;
+      if (isClass) {
+        state.filterClassId = id;
+        localStorage.setItem(LS_CLASS, id || "all");
+      } else {
+        state.filterSubjectId = id;
+        localStorage.setItem(LS_SUBJECT, id || "all");
+      }
+      syncFilterChip(type);
+      closeModal();
+      resetAndReload();
+    };
+  });
+}
+function closeModal() { backdrop.classList.remove("show"); }
+function syncFilterChip(type) {
+  if (type === "class") {
+    const name = state.filterClassId
+      ? state.classes.find(c => c.id === state.filterClassId)?.name || "All"
+      : "All";
+    const chip = $("#chipClass");
+    chip.textContent = `Class: ${name}`;
+    chip.classList.toggle("active", !!state.filterClassId);
+  } else {
+    const name = state.filterSubjectId
+      ? state.subjects.find(s => s.id === state.filterSubjectId)?.name || "All"
+      : "All";
+    const chip = $("#chipSubject");
+    chip.textContent = `Subject: ${name}`;
+    chip.classList.toggle("active", !!state.filterSubjectId);
+  }
+}
+backdrop.addEventListener("click", e => { if (e.target === backdrop) closeModal(); });
+
+/* ============================================================
+   RESET & RELOAD
+   ============================================================ */
+function resetAndReload() {
+  // Disconnect old dwell observers
+  state.cards.forEach(c => c.observer?.disconnect());
+  state.cards.clear();
+  state.page = 0;
+  state.reachedEnd = false;
+  state.seenIds.clear();
+  state.allText.clear();
+  feed.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`;
+  newPill.classList.remove("show");
+  state.pendingNewCount = 0;
+  loadPage();
+}
+
+/* ============================================================
+   REALTIME — "new questions" pill
+   ============================================================ */
+function subscribeRealtime() {
+  if (state.realtimeChannel) return;
+  state.realtimeChannel = sb
+    .channel("feed-new-questions")
+    .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "questions" },
+        (payload) => {
+          // Only bump the pill if the tab is not already empty
+          if (state.tab === "following") return; // less noisy on Following
+          state.pendingNewCount++;
+          newPill.textContent = `↑ ${state.pendingNewCount} new question${state.pendingNewCount > 1 ? "s" : ""}`;
+          newPill.classList.add("show");
+        })
+    .subscribe();
+}
+newPill.addEventListener("click", () => {
+  newPill.classList.remove("show");
+  state.pendingNewCount = 0;
+  resetAndReload();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+/* ============================================================
+   TOP BAR ACTIONS
+   ============================================================ */
+$("#refreshBtn").addEventListener("click", () => resetAndReload());
+authBtn.addEventListener("click", () => { location.href = loginUrl(); });
+bannerSignIn.addEventListener("click", () => { location.href = loginUrl(); });
+
+/* ============================================================
+   PWA INSTALL PROMPT
+   ============================================================ */
+let deferredPrompt = null;
+const popup       = $("#installPopup");
+const installBtn  = $("#installBtn");
+const installClose = $("#installClose");
+const installHint = $("#installHint");
+
+const isIOS        = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+const isAndroid    = /Android/i.test(navigator.userAgent);
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches
+                  || window.navigator.standalone === true;
+const dismissed    = localStorage.getItem("ldt_install_dismissed") === "1";
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!isStandalone && !dismissed) showPopup();
+});
+
+function showPopup() { popup.classList.add("show"); }
+
+setTimeout(() => {
+  if (isStandalone || dismissed) return;
+  if (deferredPrompt) {
+    showPopup();
+  } else if (isIOS) {
+    installHint.textContent = "Tap Share → Add to Home Screen";
+    installBtn.style.display = "none";
+    showPopup();
+  } else if (isAndroid) {
+    installHint.textContent = "Open menu → Add to Home Screen";
+    installBtn.style.display = "none";
+    showPopup();
+  }
+  // Desktop non-installable: do NOT show popup
+}, 3500);
+
+installBtn.addEventListener("click", async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === "accepted") popup.classList.remove("show");
+  deferredPrompt = null;
+});
+installClose.addEventListener("click", () => {
+  popup.classList.remove("show");
+  localStorage.setItem("ldt_install_dismissed", "1");
+});
+window.addEventListener("appinstalled", () => {
+  popup.classList.remove("show");
+  localStorage.setItem("ldt_install_dismissed", "1");
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot() {
+  try {
+    await Promise.all([initAuth(), loadFilters()]);
+    await loadPage();
+    subscribeRealtime();
+  } catch (e) {
+    console.error("boot", e);
+  }
+})();
+</script>
+</body>
+</html>
