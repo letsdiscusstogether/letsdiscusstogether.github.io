@@ -1,11 +1,7 @@
 /* ============================================================
    feed-core.js — shared feed logic for index.html & following.html
    ============================================================
-   - Single delegated click handler (fixes dead buttons)
-   - Progressive render (text first, image on demand)
-   - Dwell tracking per card
-   - Realtime "new posts" pill
-   - LocalStorage filters that survive logout
+   v2 — image optimization + progressive loading
    ============================================================ */
 
 (function (global) {
@@ -18,6 +14,7 @@
   const LS_CLASS = "ldt_class";
   const LS_SUBJECT = "ldt_subject";
   const PAGE_SIZE = 10;
+  const IMG_QUALITY = 72;
 
   /* ---------- SUPABASE ---------- */
   const sb = global.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -37,10 +34,10 @@
     loading: false,
     reachedEnd: false,
     seenIds: new Set(),
-    allText: new Map(),          // id -> text_content (for share)
+    allText: new Map(),
     myLikes: new Set(),
     mySaves: new Set(),
-    cardObservers: new Map(),    // id -> { io, enteredAt }
+    cardObservers: new Map(),
     realtimeChannel: null,
     pendingNewCount: 0
   };
@@ -82,6 +79,27 @@
     return s;
   }
 
+  /* ---------- IMAGE URL TRANSFORM ---------- */
+  // Supabase Storage supports on-the-fly transforms if enabled.
+  // We append ?width=&quality=&format=webp.
+  // If URL is not from our storage, or already has a width param, return as-is.
+  function transformImageUrl(url, width, quality) {
+    if (!url) return url;
+    try {
+      const u = new URL(url);
+      // Only transform Supabase storage public URLs
+      if (!u.hostname.endsWith(".supabase.co")) return url;
+      if (!u.pathname.startsWith("/storage/v1/object/public/")) return url;
+      if (u.searchParams.has("width")) return url;
+      u.searchParams.set("width", String(width));
+      u.searchParams.set("quality", String(quality || IMG_QUALITY));
+      u.searchParams.set("format", "webp");
+      return u.toString();
+    } catch {
+      return url;
+    }
+  }
+
   /* ---------- AUTH ---------- */
   async function initAuth() {
     const { data: { session } } = await sb.auth.getSession();
@@ -112,11 +130,11 @@
     if (savedSubject && savedSubject !== "all") state.filterSubjectId = savedSubject;
   }
 
-  /* ---------- CARD HTML (text-first, image lazy) ---------- */
+  /* ---------- CARD HTML ---------- */
   function cardShell(q) {
     const name = q._profile?.full_name || "Anonymous";
     const avatar = q._profile?.avatar_url
-      ? `<img src="${escapeHtml(q._profile.avatar_url)}" alt="" loading="lazy" decoding="async">`
+      ? `<img src="${escapeHtml(transformImageUrl(q._profile.avatar_url, 80, 70))}" alt="" loading="lazy" decoding="async">`
       : initials(name);
 
     const metaBits = [];
@@ -155,30 +173,59 @@
       </article>`;
   }
 
-  /* ---------- PROGRESSIVE IMAGE LOAD ---------- */
+  /* ---------- PROGRESSIVE IMAGE LOAD (optimized) ---------- */
   function attachImageWhenVisible(cardEl) {
     const slot = cardEl.querySelector(".post-img-slot");
     if (!slot) return;
-    const src = slot.dataset.src;
-    if (!src) return;
+    const rawSrc = slot.dataset.src;
+    if (!rawSrc) return;
 
     const io = new IntersectionObserver((entries) => {
       entries.forEach(e => {
-        if (e.isIntersecting) {
-          const img = new Image();
-          img.src = src;
-          img.loading = "lazy";
-          img.decoding = "async";
-          img.alt = "question image";
-          img.className = "post-img";
-          img.addEventListener("load", () => {
-            slot.innerHTML = "";
-            slot.appendChild(img);
-          });
-          io.disconnect();
+        if (!e.isIntersecting) return;
+        io.disconnect();
+
+        // Build responsive variants
+        const src400 = transformImageUrl(rawSrc, 400, IMG_QUALITY);
+        const src800 = transformImageUrl(rawSrc, 800, IMG_QUALITY);
+        const src1200 = transformImageUrl(rawSrc, 1200, IMG_QUALITY);
+
+        const img = document.createElement("img");
+        img.className = "post-img";
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.alt = "question image";
+
+        // If transform worked, use srcset so browser picks the best size
+        if (src400 !== rawSrc) {
+          img.srcset = `${src400} 400w, ${src800} 800w, ${src1200} 1200w`;
+          img.sizes = "(max-width: 640px) 100vw, 640px";
+          img.src = src400;
+        } else {
+          img.src = rawSrc;
         }
+
+        img.addEventListener("load", () => {
+          slot.innerHTML = "";
+          slot.appendChild(img);
+        });
+        img.addEventListener("error", () => {
+          // Fallback to raw URL if the transform failed
+          if (img.src !== rawSrc) {
+            const fb = new Image();
+            fb.className = "post-img";
+            fb.loading = "lazy";
+            fb.decoding = "async";
+            fb.alt = "question image";
+            fb.src = rawSrc;
+            fb.onload = () => {
+              slot.innerHTML = "";
+              slot.appendChild(fb);
+            };
+          }
+        });
       });
-    }, { rootMargin: "300px" });
+    }, { rootMargin: "600px" });
     io.observe(slot);
   }
 
@@ -246,9 +293,7 @@
     if (fresh.length === 0) {
       state.reachedEnd = true;
       if (spinner) spinner.style.display = "none";
-      if (state.page === 0) {
-        feed.innerHTML = emptyStateHtml();
-      }
+      if (state.page === 0) feed.innerHTML = emptyStateHtml();
       state.loading = false;
       return;
     }
@@ -282,8 +327,11 @@
 
     // Attach observers to new cards
     fresh.forEach(q => {
-      attachImageWhenVisible(feed.querySelector(`.post[data-id="${q.id}"]`));
-      observeCardDwell(q.id);
+      const el = feed.querySelector(`.post[data-id="${q.id}"]`);
+      if (el) {
+        attachImageWhenVisible(el);
+        observeCardDwell(q.id);
+      }
     });
 
     state.page++;
@@ -326,13 +374,12 @@
     sentinelIo.observe(sentinel);
   }
 
-  /* ---------- DELEGATED CLICK — THE FIX ---------- */
+  /* ---------- DELEGATED CLICK ---------- */
   function bindFeedClicks() {
     const feed = $("#feed");
     if (!feed) return;
 
     feed.addEventListener("click", async (e) => {
-      // 1. Action buttons
       const actionBtn = e.target.closest("[data-action]");
       if (actionBtn) {
         e.preventDefault();
@@ -340,26 +387,14 @@
         const action = actionBtn.dataset.action;
         const id = actionBtn.dataset.id;
 
-        if (action === "share") {
-          await handleShare(id);
-          return;
-        }
-        if (action === "like") {
-          await handleLike(actionBtn, id);
-          return;
-        }
-        if (action === "save") {
-          await handleSave(actionBtn, id);
-          return;
-        }
-        // discuss is an <a>, let it navigate
+        if (action === "share") { await handleShare(id); return; }
+        if (action === "like")  { await handleLike(actionBtn, id); return; }
+        if (action === "save")  { await handleSave(actionBtn, id); return; }
         return;
       }
 
-      // 2. Avatar / profile links — let browser navigate
       if (e.target.closest("[data-nav]")) return;
 
-      // 3. Card body — open detail
       const card = e.target.closest(".post");
       if (card && card.dataset.id) {
         location.href = `question-detail.html?id=${card.dataset.id}`;
@@ -424,7 +459,6 @@
         if (error) throw error;
       }
     } catch {
-      // revert
       if (!liked) {
         state.myLikes.delete(id);
         btn.classList.remove("liked");
@@ -614,6 +648,7 @@
     openFilterModal,
     syncFilterChip,
     hideNewPill,
+    transformImageUrl,
     init(options) {
       state.mode = options.mode;
       state.tab = options.mode;
