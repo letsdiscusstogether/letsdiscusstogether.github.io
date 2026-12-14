@@ -43,7 +43,6 @@
 
   .form-wrap { max-width: 640px; margin: 0 auto; padding: 18px 14px 40px; }
 
-  /* Restored draft banner */
   .draft-banner {
     display: none;
     align-items: center; gap: 10px;
@@ -122,6 +121,15 @@
     background: rgba(0,0,0,.7); color: #fff; border: none; font-size: 20px;
     display: grid; place-items: center;
   }
+  .preview-meta {
+    display: none;
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: right;
+  }
+  .preview-meta.show { display: block; }
+  .preview-meta b { color: var(--success); font-weight: 700; }
   .preview-lost {
     display: none;
     margin-top: 10px;
@@ -230,7 +238,7 @@
       <div class="upload-zone" id="uploadZone">
         <div class="emoji">📷</div>
         <p><b>Tap to choose an image</b></p>
-        <small>JPG, PNG, WEBP · max 5MB</small>
+        <small>JPG, PNG, WEBP · max 15MB (auto-compressed)</small>
       </div>
       <input type="file" id="fileInput" accept="image/*" />
 
@@ -238,6 +246,7 @@
         <img class="preview-img" id="previewImg" alt="preview" />
         <button type="button" class="remove-img" id="removeImg" aria-label="remove image">×</button>
       </div>
+      <div class="preview-meta" id="previewMeta"></div>
 
       <div class="preview-lost" id="previewLost">
         ⚠️ Your image was lost when you signed in. Please re-attach it.
@@ -260,6 +269,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="image-util.js"></script>
 <script>
 /* ============================================================
    SUPABASE
@@ -269,6 +279,13 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true }
 });
+
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const MAX_ORIGINAL_MB = 15;
+const COMPRESS_MAX_DIM = 1200;
+const COMPRESS_QUALITY = 0.75;
 
 /* ============================================================
    ELEMENTS
@@ -282,6 +299,7 @@ const uploadZone   = $("#uploadZone");
 const fileInput    = $("#fileInput");
 const previewWrap  = $("#previewWrap");
 const previewImg   = $("#previewImg");
+const previewMeta  = $("#previewMeta");
 const removeImgBtn = $("#removeImg");
 const formError    = $("#formError");
 const postBtn      = $("#postBtn");
@@ -296,7 +314,8 @@ const previewLost  = $("#previewLost");
    ============================================================ */
 const DRAFT_KEY = "ldt_addq_draft";
 let currentUser = null;
-let selectedFile = null;
+let selectedFile = null;          // { blob, ext, type }  — compressed
+let originalName = null;          // for UI only
 let previewUrl = null;
 let savedPrefs = { class_id: null, subject_id: null };
 let draftHadImage = false;
@@ -336,26 +355,19 @@ function saveDraft() {
   };
   sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
 }
-
 function loadDraft() {
   const raw = sessionStorage.getItem(DRAFT_KEY);
   if (!raw) return null;
   try {
     const d = JSON.parse(raw);
-    // Expire drafts older than 2 hours
     if (Date.now() - d.ts > 2 * 60 * 60 * 1000) {
       sessionStorage.removeItem(DRAFT_KEY);
       return null;
     }
     return d;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
-
-function clearDraft() {
-  sessionStorage.removeItem(DRAFT_KEY);
-}
+function clearDraft() { sessionStorage.removeItem(DRAFT_KEY); }
 
 /* ============================================================
    LOAD CLASSES / SUBJECTS
@@ -365,16 +377,13 @@ async function loadOptions() {
     sb.from("classes").select("id,name").order("name"),
     sb.from("subjects").select("id,name").order("name")
   ]);
-  const classes = c.data || [];
-  const subjects = s.data || [];
-
-  classes.forEach(cl => {
+  (c.data || []).forEach(cl => {
     const opt = document.createElement("option");
     opt.value = cl.id;
     opt.textContent = cl.name;
     selClass.appendChild(opt);
   });
-  subjects.forEach(su => {
+  (s.data || []).forEach(su => {
     const opt = document.createElement("option");
     opt.value = su.id;
     opt.textContent = su.name;
@@ -387,21 +396,16 @@ async function loadOptions() {
    ============================================================ */
 function restoreDraftOrPrefs() {
   const draft = loadDraft();
-
   if (draft) {
     if (draft.class_id)   selClass.value   = draft.class_id;
     if (draft.subject_id) selSubject.value = draft.subject_id;
     if (draft.text)       txtQuestion.value = draft.text;
     draftHadImage = !!draft.hadImage;
     updateWordCount();
-
     if (draftHadImage) previewLost.classList.add("show");
-
     draftBanner.classList.add("show");
     return;
   }
-
-  // No draft → use saved prefs
   if (savedPrefs.class_id)   selClass.value   = savedPrefs.class_id;
   if (savedPrefs.subject_id) selSubject.value = savedPrefs.subject_id;
 }
@@ -420,7 +424,7 @@ txtQuestion.addEventListener("input", () => {
 });
 
 /* ============================================================
-   IMAGE UPLOAD
+   IMAGE — pick + compress
    ============================================================ */
 uploadZone.addEventListener("click", () => fileInput.click());
 uploadZone.addEventListener("dragover", e => {
@@ -435,35 +439,81 @@ fileInput.addEventListener("change", () => {
   if (fileInput.files[0]) handleFile(fileInput.files[0]);
 });
 
-function handleFile(file) {
+async function handleFile(file) {
   formError.style.display = "none";
+
   if (!file.type.startsWith("image/")) {
     showError("Please select a valid image file.");
     return;
   }
-  if (file.size > 5 * 1024 * 1024) {
-    showError("Image is too large. Max 5MB.");
+  if (file.size > MAX_ORIGINAL_MB * 1024 * 1024) {
+    showError(`Image is too large. Max ${MAX_ORIGINAL_MB}MB.`);
     return;
   }
-  selectedFile = file;
+
+  // Show preview placeholder immediately
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = URL.createObjectURL(file);
   previewImg.src = previewUrl;
   previewWrap.classList.add("show");
   uploadZone.style.display = "none";
   previewLost.classList.remove("show");
-  saveDraft();
+  previewMeta.textContent = "Optimizing…";
+  previewMeta.classList.add("show");
+
+  // Compress
+  try {
+    const { blob, ext, type } = await ImageUtil.compress(file, {
+      maxDim: COMPRESS_MAX_DIM,
+      quality: COMPRESS_QUALITY
+    });
+
+    // Swap preview to compressed version so user sees exact upload
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(blob);
+    previewImg.src = previewUrl;
+
+    selectedFile = { blob, ext, type };
+    originalName = file.name;
+    updatePreviewMeta(file.size, blob.size);
+    saveDraft();
+  } catch (err) {
+    console.error("compress failed", err);
+    // Fallback: upload original
+    selectedFile = { blob: file, ext: (file.name.split(".").pop() || "jpg").toLowerCase(), type: file.type };
+    originalName = file.name;
+    previewMeta.textContent = `⚠️ Compression failed, will upload original (${fmtKB(file.size)})`;
+    saveDraft();
+  }
+}
+
+function updatePreviewMeta(originalBytes, newBytes) {
+  const ratio = originalBytes > 0 ? Math.round((1 - newBytes / originalBytes) * 100) : 0;
+  if (ratio > 5) {
+    previewMeta.innerHTML = `${fmtKB(originalBytes)} → <b>${fmtKB(newBytes)}</b> (saved ${ratio}%)`;
+  } else {
+    previewMeta.textContent = fmtKB(newBytes);
+  }
+}
+
+function fmtKB(b) {
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 removeImgBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   selectedFile = null;
+  originalName = null;
   fileInput.value = "";
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = null;
   previewWrap.classList.remove("show");
   uploadZone.style.display = "block";
   previewLost.classList.remove("show");
+  previewMeta.classList.remove("show");
+  previewMeta.textContent = "";
   saveDraft();
 });
 
@@ -506,12 +556,11 @@ postBtn.addEventListener("click", async () => {
     let imageUrl = null;
 
     if (selectedFile) {
-      const ext = selectedFile.name.split(".").pop().toLowerCase() || "jpg";
-      const path = `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+      const path = `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${selectedFile.ext}`;
       const { error: upErr } = await sb.storage
         .from("question-images")
-        .upload(path, selectedFile, {
-          cacheControl: "3600",
+        .upload(path, selectedFile.blob, {
+          cacheControl: "31536000",
           upsert: false,
           contentType: selectedFile.type
         });
@@ -542,7 +591,6 @@ postBtn.addEventListener("click", async () => {
       preferred_subject_id: selSubject.value
     }).eq("id", currentUser.id);
 
-    // Clear draft — post succeeded
     clearDraft();
 
     overlayMsg.textContent = "Posted! Redirecting…";
@@ -559,7 +607,7 @@ postBtn.addEventListener("click", async () => {
 });
 
 /* ============================================================
-   CANCEL
+   CANCEL + CLEAR DRAFT
    ============================================================ */
 $("#cancelBtn").addEventListener("click", () => {
   clearDraft();
@@ -567,15 +615,11 @@ $("#cancelBtn").addEventListener("click", () => {
   else location.href = "index.html";
 });
 
-/* ============================================================
-   CLEAR DRAFT BANNER
-   ============================================================ */
 clearDraftBtn.addEventListener("click", () => {
   clearDraft();
   draftBanner.classList.remove("show");
   previewLost.classList.remove("show");
   draftHadImage = false;
-  // Don't clear current field values — user may want to keep them
 });
 
 /* ============================================================
@@ -591,7 +635,6 @@ clearDraftBtn.addEventListener("click", () => {
   }
 })();
 
-/* Save draft on page hide too */
 window.addEventListener("pagehide", () => {
   if (currentUser) saveDraft();
 });
