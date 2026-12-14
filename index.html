@@ -11,6 +11,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="LDT" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+
+<!-- Preconnect to Supabase for faster images -->
+<link rel="preconnect" href="https://fnppstewlopdmxlqbfgy.supabase.co" crossorigin />
+<link rel="dns-prefetch" href="https://fnppstewlopdmxlqbfgy.supabase.co" />
+
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
@@ -29,6 +34,7 @@
   a { color: inherit; text-decoration: none; }
   button { font-family: inherit; cursor: pointer; }
 
+  /* ============ TOP BAR ============ */
   .topbar {
     position: sticky; top: 0; z-index: 50;
     background: rgba(11,18,32,.94);
@@ -64,7 +70,7 @@
     white-space: nowrap;
   }
 
-  /* BIG tabs row (For You / Following) */
+  /* ============ BIG TABS ============ */
   .page-tabs {
     display: flex; margin-top: 10px;
     background: var(--bg-2);
@@ -84,11 +90,10 @@
     text-align: center;
     transition: all .15s;
   }
-  .page-tab.active {
-    background: var(--primary); color: #fff;
-  }
+  .page-tab.active { background: var(--primary); color: #fff; }
   .page-tab:hover:not(.active) { color: var(--text); }
 
+  /* ============ FILTERS ============ */
   .filters {
     display: flex; gap: 8px; margin-top: 8px;
     overflow-x: auto; scrollbar-width: none;
@@ -106,6 +111,7 @@
   .filter-chip.active { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.4); color: #93c5fd; }
   .filter-chip::after { content: "▾"; font-size: 10px; opacity: .7; }
 
+  /* ============ BANNER ============ */
   .banner {
     display: flex; align-items: center; gap: 10px;
     background: rgba(59,130,246,.1);
@@ -122,6 +128,7 @@
     padding: 6px 12px; font-size: 12.5px; font-weight: 700;
   }
 
+  /* ============ NEW POSTS PILL ============ */
   .new-pill {
     position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
     background: var(--primary); color: #fff;
@@ -136,6 +143,7 @@
   .new-pill.show { display: block; }
   @keyframes pillIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
+  /* ============ FEED ============ */
   .feed-wrap { max-width: 640px; margin: 0 auto; padding: 12px 12px 40px; }
 
   .skeleton {
@@ -147,17 +155,25 @@
   @keyframes shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
 
   .post {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 14px; margin-bottom: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
     cursor: pointer;
     transition: border-color .15s, transform .08s;
     animation: fadeIn .25s ease;
+    /* Paint hint for offscreen cards — browser skips rendering until near viewport */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
   }
   .post:hover { border-color: #2c3e5c; }
   .post:active { transform: scale(.995); }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-  .post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .post-head {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  }
   .avatar {
     width: 40px; height: 40px; border-radius: 50%;
     background: linear-gradient(135deg, #3b82f6, #8b5cf6);
@@ -172,21 +188,30 @@
   .meta .sub .dot { margin: 0 5px; opacity: .6; }
 
   .post-text {
-    font-size: 15px; line-height: 1.5; margin-bottom: 10px;
+    font-size: 15px; line-height: 1.5;
+    margin-bottom: 10px;
     white-space: pre-wrap; word-wrap: break-word;
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 6;
     -webkit-box-orient: vertical;
   }
+
+  /* IMAGE SLOT + IMAGE (updated for progressive load) */
+  .post-img-slot { min-height: 0; }
+  .post-img-slot:not(:empty) { margin-bottom: 10px; }
   .post-img {
     display: block; width: 100%;
     border-radius: 12px; border: 1px solid var(--border);
-    margin-bottom: 10px;
     max-height: 420px; object-fit: cover;
     background: var(--bg-2);
+    aspect-ratio: 16 / 10;
+    animation: imgFadeIn .25s ease;
   }
-  .post-img-slot:not(:empty) { margin-bottom: 10px; }
+  @keyframes imgFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
 
   .post-actions {
     display: flex; gap: 6px;
@@ -196,7 +221,8 @@
     flex: 1;
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     padding: 8px 10px;
-    background: var(--bg-2); border: 1px solid var(--border);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
     border-radius: 10px;
     color: var(--text); font-size: 12.5px; font-weight: 600;
     transition: background .15s, color .15s;
@@ -209,7 +235,9 @@
   .action-btn.primary { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.4); color: #93c5fd; }
   .action-btn .ic { font-size: 14px; }
 
-  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
   .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
   .empty-state h3 { color: var(--text); font-size: 18px; margin-bottom: 6px; }
   .empty-state p { font-size: 14px; }
@@ -222,6 +250,7 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* ============ BOTTOM TAB ============ */
   .bottom-tab {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
     background: rgba(18,26,43,.98);
@@ -247,6 +276,7 @@
     margin-top: -12px;
   }
 
+  /* ============ MODAL ============ */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 200;
     background: rgba(0,0,0,.65);
@@ -254,7 +284,8 @@
   }
   .modal-backdrop.show { display: flex; }
   .modal {
-    background: var(--bg-2); border: 1px solid var(--border);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
     border-radius: 18px 18px 16px 16px;
     width: 100%; max-width: 500px; margin: 0 auto;
     padding: 16px;
@@ -276,6 +307,7 @@
   .modal-item:hover { background: var(--bg); }
   .modal-item.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
+  /* ============ TOAST ============ */
   .toast {
     position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
     background: #1e293b; color: #fff; padding: 10px 18px;
@@ -342,10 +374,8 @@
   const FC = window.FeedCore;
   FC.init({ mode: "foryou" });
 
-  // Auth + filters in parallel
   await Promise.all([FC.initAuth(), FC.loadFilters()]);
 
-  // Sync UI
   const authBtn = document.getElementById("authBtn");
   const profileBtn = document.getElementById("profileBtn");
   const banner = document.getElementById("signinBanner");
@@ -362,18 +392,13 @@
     banner.style.display = "flex";
   }
 
-  // Sync filter chips
   FC.syncFilterChip("class");
   FC.syncFilterChip("subject");
-
-  // Wire clicks
   FC.bindFeedClicks();
 
-  // Filter buttons
   document.getElementById("chipClass").addEventListener("click", () => FC.openFilterModal("class"));
   document.getElementById("chipSubject").addEventListener("click", () => FC.openFilterModal("subject"));
 
-  // Top bar actions
   document.getElementById("refreshBtn").addEventListener("click", () => FC.resetAndReload());
   authBtn.addEventListener("click", () => {
     location.href = `login.html?next=${encodeURIComponent(location.href)}`;
@@ -382,14 +407,12 @@
     location.href = `login.html?next=${encodeURIComponent(location.href)}`;
   });
 
-  // New posts pill
   document.getElementById("newPill").addEventListener("click", () => {
     FC.hideNewPill();
     FC.resetAndReload();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  // Load first page
   await FC.loadPage();
   FC.subscribeRealtime();
 })();
