@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<title>Following — Lets Discuss Together</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="LDT" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+<style>
+  /* Same CSS as index.html — copy verbatim, or better: extract to feed.css */
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0b1220; --bg-2: #121a2b; --card: #172236;
+    --primary: #3b82f6; --primary-2: #2563eb;
+    --text: #e6edf7; --muted: #93a4bd; --border: #22304a;
+    --danger: #ef4444; --heart: #f43f5e; --save: #f59e0b;
+  }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 76px;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,18,32,.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+  }
+  .topbar-row1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand-mini { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; letter-spacing: -.3px; min-width: 0; }
+  .brand-mini .dot {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--primary), #8b5cf6);
+    display: grid; place-items: center; font-size: 16px; flex-shrink: 0;
+  }
+  .brand-mini span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    color: var(--text); display: grid; place-items: center;
+    font-size: 16px;
+  }
+
+  .page-tabs {
+    display: flex; margin-top: 10px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 4px; gap: 4px;
+  }
+  .page-tab {
+    flex: 1; padding: 12px 16px; border-radius: 9px;
+    background: transparent; border: none;
+    color: var(--muted); font-size: 15px; font-weight: 700;
+    text-align: center; transition: all .15s;
+  }
+  .page-tab.active { background: var(--primary); color: #fff; }
+  .page-tab:hover:not(.active) { color: var(--text); }
+
+  .filters {
+    display: flex; gap: 8px; margin-top: 8px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex: 0 0 auto;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text); font-size: 13px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .filter-chip.active { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.4); color: #93c5fd; }
+  .filter-chip::after { content: "▾"; font-size: 10px; opacity: .7; }
+
+  .feed-wrap { max-width: 640px; margin: 0 auto; padding: 12px 12px 40px; }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--bg-2) 0%, var(--card) 50%, var(--bg-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 14px; height: 150px; margin-bottom: 12px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+
+  .post {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px; margin-bottom: 12px;
+    cursor: pointer;
+    transition: border-color .15s, transform .08s;
+    animation: fadeIn .25s ease;
+  }
+  .post:hover { border-color: #2c3e5c; }
+  .post:active { transform: scale(.995); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: grid; place-items: center;
+    font-weight: 800; color: #fff; font-size: 15px;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .meta { flex: 1; min-width: 0; }
+  .meta .name { font-weight: 700; font-size: 14.5px; }
+  .meta .sub { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .meta .sub .dot { margin: 0 5px; opacity: .6; }
+
+  .post-text {
+    font-size: 15px; line-height: 1.5; margin-bottom: 10px;
+    white-space: pre-wrap; word-wrap: break-word;
+    overflow: hidden; display: -webkit-box;
+    -webkit-line-clamp: 6; -webkit-box-orient: vertical;
+  }
+  .post-img {
+    display: block; width: 100%;
+    border-radius: 12px; border: 1px solid var(--border);
+    margin-bottom: 10px;
+    max-height: 420px; object-fit: cover;
+    background: var(--bg-2);
+  }
+  .post-img-slot:not(:empty) { margin-bottom: 10px; }
+
+  .post-actions {
+    display: flex; gap: 6px;
+    padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .action-btn {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 8px 10px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text); font-size: 12.5px; font-weight: 600;
+    transition: background .15s, color .15s;
+    min-width: 0;
+  }
+  .action-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .action-btn:hover { background: var(--card); }
+  .action-btn.liked { color: var(--heart); border-color: rgba(244,63,94,.4); background: rgba(244,63,94,.08); }
+  .action-btn.saved { color: var(--save); border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.08); }
+  .action-btn.primary { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.4); color: #93c5fd; }
+  .action-btn .ic { font-size: 14px; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+  .empty-state h3 { color: var(--text); font-size: 18px; margin-bottom: 6px; }
+  .empty-state p { font-size: 14px; }
+
+  #sentinel { height: 40px; display: grid; place-items: center; }
+  .spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--primary);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .bottom-tab {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: rgba(18,26,43,.98);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    display: flex; justify-content: space-around; align-items: center;
+    max-width: 640px; margin: 0 auto;
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    flex: 1; padding: 6px 0; color: var(--muted); font-size: 11px; font-weight: 600;
+  }
+  .tab .ic { font-size: 22px; line-height: 1; }
+  .tab.active { color: var(--primary); }
+  .tab.plus-btn { flex: 0 0 auto; }
+  .tab.plus-btn .ic {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary), #8b5cf6);
+    color: #fff; display: grid; place-items: center;
+    font-size: 26px; font-weight: 300;
+    box-shadow: 0 8px 20px rgba(59,130,246,.4);
+    margin-top: -12px;
+  }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,.65);
+    display: none; align-items: flex-end; padding: 12px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--bg-2); border: 1px solid var(--border);
+    border-radius: 18px 18px 16px 16px;
+    width: 100%; max-width: 500px; margin: 0 auto;
+    padding: 16px; max-height: 70vh; overflow-y: auto;
+    animation: slideUp .25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .modal h3 { font-size: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .modal h3 button { background: none; border: none; color: var(--muted); font-size: 22px; line-height: 1; }
+  .modal-list { display: flex; flex-direction: column; gap: 4px; }
+  .modal-item {
+    padding: 12px 14px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); text-align: left; font-size: 14.5px; font-weight: 600;
+  }
+  .modal-item:hover { background: var(--bg); }
+  .modal-item.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 10px 18px;
+    border-radius: 10px; font-size: 14px; z-index: 1000;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+  }
+
+  .lock-screen {
+    text-align: center; padding: 80px 20px; color: var(--muted);
+    max-width: 420px; margin: 0 auto;
+  }
+  .lock-screen .emoji { font-size: 56px; margin-bottom: 14px; }
+  .lock-screen h2 { font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  .lock-screen p { font-size: 14px; margin-bottom: 20px; }
+  .lock-screen a {
+    display: inline-block; padding: 12px 24px; border-radius: 12px;
+    background: var(--primary); color: #fff; font-weight: 700; font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-row1">
+    <a href="index.html" class="brand-mini">
+      <div class="dot">💬</div>
+      <span>Lets Discuss Together</span>
+    </a>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="refreshBtn" title="Refresh">⟳</button>
+      <a class="icon-btn" href="profile.html" title="Profile">👤</a>
+    </div>
+  </div>
+
+  <nav class="page-tabs">
+    <a href="index.html" class="page-tab">For You</a>
+    <a href="following.html" class="page-tab active">Following</a>
+  </nav>
+
+  <div class="filters">
+    <button class="filter-chip" id="chipClass">Class: All</button>
+    <button class="filter-chip" id="chipSubject">Subject: All</button>
+  </div>
+</header>
+
+<button class="new-pill" id="newPill" style="display:none">↑ New questions</button>
+
+<main class="feed-wrap" id="feed">
+  <div class="skeleton"></div>
+  <div class="skeleton"></div>
+</main>
+<div id="sentinel"><div class="spinner" id="spinner" style="display:none"></div></div>
+
+<nav class="bottom-tab">
+  <a href="index.html" class="tab"><span class="ic">🏠</span><span>Home</span></a>
+  <a href="papers.html" class="tab"><span class="ic">📚</span><span>Papers</span></a>
+  <a href="add-question.html" class="tab plus-btn" aria-label="Add question"><span class="ic">＋</span></a>
+  <a href="profile.html" class="tab"><span class="ic">👤</span><span>Profile</span></a>
+</nav>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="feed-core.js"></script>
+<script>
+(async function () {
+  const FC = window.FeedCore;
+  FC.init({ mode: "following" });
+
+  await Promise.all([FC.initAuth(), FC.loadFilters()]);
+
+  const feed = document.getElementById("feed");
+  const sentinel = document.getElementById("sentinel");
+
+  // Not logged in → lock screen
+  if (!FC.state.currentUser) {
+    feed.innerHTML = `
+      <div class="lock-screen">
+        <div class="emoji">🔒</div>
+        <h2>Sign in to see your Following feed</h2>
+        <p>Follow other users to see their questions here.</p>
+        <a href="login.html?next=${encodeURIComponent(location.href)}">Sign In</a>
+      </div>`;
+    sentinel.style.display = "none";
+    return;
+  }
+
+  FC.syncFilterChip("class");
+  FC.syncFilterChip("subject");
+  FC.bindFeedClicks();
+
+  document.getElementById("chipClass").addEventListener("click", () => FC.openFilterModal("class"));
+  document.getElementById("chipSubject").addEventListener("click", () => FC.openFilterModal("subject"));
+  document.getElementById("refreshBtn").addEventListener("click", () => FC.resetAndReload());
+
+  await FC.loadPage();
+  FC.subscribeRealtime();
+})();
+</script>
+</body>
+</html>
